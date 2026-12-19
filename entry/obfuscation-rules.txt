@@ -1,0 +1,5 @@
+# 混淆规则：保留默认行为
+-enable-property-obfuscation
+-enable-toplevel-obfuscation
+-enable-filename-obfuscation
+-enable-export-obfuscation
