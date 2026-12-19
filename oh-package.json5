@@ -1,0 +1,13 @@
+{
+  "modelVersion": "5.0.0",
+  "name": "geo harmony app",
+  "version": "1.2.0",
+  "description": "广东地理中考主观题答题模板 HarmonyOS 应用",
+  "main": "",
+  "author": "apb",
+  "license": "Apache-2.0",
+  "dependencies": {
+  },
+  "devDependencies": {
+  }
+}
