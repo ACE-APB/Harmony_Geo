@@ -6,12 +6,15 @@ interface Index_Params {
     selectedTopic?: Topic | null;
     searchQuery?: string;
     searchResults?: Topic[];
+    hotKeywords?: string[];
+    allGroupFilter?: string;
+    atlasFilter?: string;
+    atlasPreview?: AtlasItem | null;
     submitted?: boolean;
     favorites?: string[];
     recent?: string[];
     theme?: ThemeMode;
     showRecent?: boolean;
-    suggestions?: Suggestion[];
     toastText?: string;
     showToastFlag?: boolean;
     expandedQ?: number;
@@ -21,10 +24,6 @@ interface Index_Params {
     confirmMessage?: string;
     confirmAction?: string;
     showConfirm?: boolean;
-    suggestTitle?: string;
-    suggestContent?: string;
-    suggestImage?: string;
-    lastSyncedAt?: number;
     username?: string;
     userInput?: string;
     passInput?: string;
@@ -38,6 +37,12 @@ interface Index_Params {
     newPassInput?: string;
     confirmPassInput?: string;
     pwdHint?: string;
+    profileNickname?: string;
+    profileAvatar?: string;
+    profileContact?: string;
+    profileStudyReminder?: boolean;
+    profileAutoHistory?: boolean;
+    profileHint?: string;
     checkingUpdate?: boolean;
     updateHint?: string;
     toastTimer?: number;
@@ -45,7 +50,7 @@ interface Index_Params {
     hdsTabController?: HdsTabsController;
     tabChangeFromHds?: boolean;
     tabs?: TabItem[];
-    quickKeywords?: string[];
+    avatarPresets?: string[];
     themeOptions?: ThemeOption[];
     fontOptions?: FontOption[];
     faqs?: FaqItem[];
@@ -59,15 +64,71 @@ import { HdsTabsController } from "@hms:hds.hdsBaseComponent";
 import { hdsMaterial } from "@hms:hds.hdsMaterial";
 import type { HdsTabsAttribute } from "@hms:hds.hdsBaseComponent";
 import { AppIcon } from "@normalized:N&&&entry/src/main/ets/common/AppIcon&";
-import { topics, searchTopics, examRules, methodTopics } from "@normalized:N&&&entry/src/main/ets/data/TopicData&";
-import type { Topic, Dimension, RealQuestion, MethodTopic } from "@normalized:N&&&entry/src/main/ets/data/TopicData&";
-import { loadFavorites, addFavorite, removeFavorite, clearFavorites, loadRecent, addRecent, clearRecent, loadTheme, saveTheme, loadShowRecent, saveShowRecent, loadSuggestions, addSuggestion, removeSuggestion, clearSuggestions, loadUsername, loadAccounts, registerAccount, loginAccount, changePassword, deleteAccount, loadAccountInfo, logout, loadFontScale, saveFontScale, resetPreferences } from "@normalized:N&&&entry/src/main/ets/common/Store&";
-import type { ThemeMode, Suggestion, Account, AuthResult } from "@normalized:N&&&entry/src/main/ets/common/Store&";
+import { topics, smartSearch, groupTopicsByChapter, buildHotKeywords, examRules, methodTopics, loadTopicsFromRawfile } from "@normalized:N&&&entry/src/main/ets/data/TopicData&";
+import type { TopicGroup, Topic, Dimension, RealQuestion, MethodTopic } from "@normalized:N&&&entry/src/main/ets/data/TopicData&";
+import { loadFavorites, addFavorite, removeFavorite, clearFavorites, loadRecent, addRecent, clearRecent, loadTheme, saveTheme, loadShowRecent, saveShowRecent, loadUsername, loadAccounts, registerAccount, loginAccount, changePassword, deleteAccount, loadAccountInfo, logout, saveUserProfile, loadFontScale, saveFontScale, resetPreferences } from "@normalized:N&&&entry/src/main/ets/common/Store&";
+import type { ThemeMode, Account, AuthResult, UserPreferences } from "@normalized:N&&&entry/src/main/ets/common/Store&";
 interface TabItem {
     key: string;
     label: string;
     icon: string;
 }
+interface AtlasItem {
+    file: string;
+    title: string;
+    book: string;
+    category: string;
+    desc: string;
+}
+// $rawfile 的参数必须是编译期字面量，不能运行时拼接，故用显式映射转换
+function atlasResource(file: string): Resource {
+    switch (file) {
+        case 'g7_01': return { "id": 0, "type": 30000, params: ['atlas/g7_01.jpg'], "bundleName": "com.apb.geohelper", "moduleName": "entry" };
+        case 'g7_02': return { "id": 0, "type": 30000, params: ['atlas/g7_02.jpg'], "bundleName": "com.apb.geohelper", "moduleName": "entry" };
+        case 'g7_03': return { "id": 0, "type": 30000, params: ['atlas/g7_03.jpg'], "bundleName": "com.apb.geohelper", "moduleName": "entry" };
+        case 'g7_04': return { "id": 0, "type": 30000, params: ['atlas/g7_04.jpg'], "bundleName": "com.apb.geohelper", "moduleName": "entry" };
+        case 'g7_05': return { "id": 0, "type": 30000, params: ['atlas/g7_05.jpg'], "bundleName": "com.apb.geohelper", "moduleName": "entry" };
+        case 'x7_01': return { "id": 0, "type": 30000, params: ['atlas/x7_01.jpg'], "bundleName": "com.apb.geohelper", "moduleName": "entry" };
+        case 'x7_02': return { "id": 0, "type": 30000, params: ['atlas/x7_02.jpg'], "bundleName": "com.apb.geohelper", "moduleName": "entry" };
+        case 'x7_03': return { "id": 0, "type": 30000, params: ['atlas/x7_03.jpg'], "bundleName": "com.apb.geohelper", "moduleName": "entry" };
+        case 'x7_04': return { "id": 0, "type": 30000, params: ['atlas/x7_04.jpg'], "bundleName": "com.apb.geohelper", "moduleName": "entry" };
+        case 'g8_01': return { "id": 0, "type": 30000, params: ['atlas/g8_01.jpg'], "bundleName": "com.apb.geohelper", "moduleName": "entry" };
+        case 'g8_02': return { "id": 0, "type": 30000, params: ['atlas/g8_02.jpg'], "bundleName": "com.apb.geohelper", "moduleName": "entry" };
+        case 'g8_03': return { "id": 0, "type": 30000, params: ['atlas/g8_03.jpg'], "bundleName": "com.apb.geohelper", "moduleName": "entry" };
+        case 'g8_04': return { "id": 0, "type": 30000, params: ['atlas/g8_04.jpg'], "bundleName": "com.apb.geohelper", "moduleName": "entry" };
+        case 'g8_05': return { "id": 0, "type": 30000, params: ['atlas/g8_05.jpg'], "bundleName": "com.apb.geohelper", "moduleName": "entry" };
+        case 'g8_06': return { "id": 0, "type": 30000, params: ['atlas/g8_06.jpg'], "bundleName": "com.apb.geohelper", "moduleName": "entry" };
+        case 'g8_07': return { "id": 0, "type": 30000, params: ['atlas/g8_07.jpg'], "bundleName": "com.apb.geohelper", "moduleName": "entry" };
+        case 'x8_01': return { "id": 0, "type": 30000, params: ['atlas/x8_01.jpg'], "bundleName": "com.apb.geohelper", "moduleName": "entry" };
+        case 'x8_02': return { "id": 0, "type": 30000, params: ['atlas/x8_02.jpg'], "bundleName": "com.apb.geohelper", "moduleName": "entry" };
+        case 'x8_03': return { "id": 0, "type": 30000, params: ['atlas/x8_03.jpg'], "bundleName": "com.apb.geohelper", "moduleName": "entry" };
+        case 'x8_04': return { "id": 0, "type": 30000, params: ['atlas/x8_04.jpg'], "bundleName": "com.apb.geohelper", "moduleName": "entry" };
+        default: return { "id": 0, "type": 30000, params: ['atlas/g7_01.jpg'], "bundleName": "com.apb.geohelper", "moduleName": "entry" };
+    }
+}
+// 图册数据：教材原页（含地图与配套讲解），来源为 4 本人教版地理教材
+const ATLAS_ITEMS: AtlasItem[] = [
+    { file: 'g7_01', title: '地球与地图基础', book: '七上', category: '地球地图', desc: '陆地与海洋、经纬网基础' },
+    { file: 'g7_02', title: '等高线地形图判读', book: '七上', category: '地球地图', desc: '识别山峰、山脊、山谷、陡崖' },
+    { file: 'g7_03', title: '大陆漂移与板块构造', book: '七上', category: '地球地图', desc: '大陆漂移说与板块分布' },
+    { file: 'g7_04', title: '世界年平均气温分布', book: '七上', category: '天气气候', desc: '气温由低纬向高纬递减规律' },
+    { file: 'g7_05', title: '世界年降水量分布', book: '七上', category: '天气气候', desc: '赤道多两极少、沿海多内陆少' },
+    { file: 'x7_01', title: '亚洲的位置与范围', book: '七下', category: '世界地理', desc: '亚洲的地理位置与分区' },
+    { file: 'x7_02', title: '亚洲的气候与景观', book: '七下', category: '世界地理', desc: '亚洲气候复杂多样、季风气候显著' },
+    { file: 'x7_03', title: '亚洲人口与经济', book: '七下', category: '世界地理', desc: '亚洲人口分布与经济差异' },
+    { file: 'x7_04', title: '俄罗斯概况', book: '七下', category: '世界地理', desc: '俄罗斯的地形、河流与资源' },
+    { file: 'g8_01', title: '省级行政区识别', book: '八上', category: '中国地理', desc: '安徽及其相邻省级行政区' },
+    { file: 'g8_02', title: '分层设色地形图识别', book: '八上', category: '中国地理', desc: '依据颜色判读主要地形类型' },
+    { file: 'g8_03', title: '中国气候类型分布', book: '八上', category: '中国地理', desc: '我国主要气候类型的分布' },
+    { file: 'g8_04', title: '气温与降水数据判读', book: '八上', category: '中国地理', desc: '气温曲线与降水柱状图判读' },
+    { file: 'g8_05', title: '中国干湿地区划分', book: '八上', category: '中国地理', desc: '湿润、半湿润、半干旱、干旱区' },
+    { file: 'g8_06', title: '长江水系与流量', book: '八上', category: '中国地理', desc: '长江干支流与流量变化' },
+    { file: 'g8_07', title: '交通运输方式', book: '八上', category: '中国地理', desc: '铁路、公路、水运、航空运输' },
+    { file: 'x8_01', title: '四大地理区域划分', book: '八下', category: '中国地理', desc: '北方、南方、西北、青藏的划分' },
+    { file: 'x8_02', title: '黄土高原水土流失', book: '八下', category: '中国地理', desc: '黄土质地与水土流失成因' },
+    { file: 'x8_03', title: '塔里木盆地绿洲农业', book: '八下', category: '中国地理', desc: '干旱区水源与绿洲分布' },
+    { file: 'x8_04', title: '青藏地区地形', book: '八下', category: '中国地理', desc: '青藏高原的位置与地形特征' }
+];
 interface FaqItem {
     q: string;
     a: string;
@@ -87,6 +148,8 @@ interface FontOption {
 // 统一版式 token
 const PAGE_MAX_WIDTH: number = 760;
 const PAGE_GUTTER: number = 20;
+// 应用版本（唯一来源，升级时只改这里）
+const APP_VERSION: string = '1.2.2';
 class Index extends ViewPU {
     constructor(parent, params, __localStorage, elmtId = -1, paramsLambda = undefined, extraInfo) {
         super(parent, __localStorage, elmtId, extraInfo);
@@ -97,12 +160,15 @@ class Index extends ViewPU {
         this.__selectedTopic = new ObservedPropertyObjectPU(null, this, "selectedTopic");
         this.__searchQuery = new ObservedPropertySimplePU('', this, "searchQuery");
         this.__searchResults = new ObservedPropertyObjectPU([], this, "searchResults");
+        this.__hotKeywords = new ObservedPropertyObjectPU([], this, "hotKeywords");
+        this.__allGroupFilter = new ObservedPropertySimplePU('', this, "allGroupFilter");
+        this.__atlasFilter = new ObservedPropertySimplePU('全部', this, "atlasFilter");
+        this.__atlasPreview = new ObservedPropertyObjectPU(null, this, "atlasPreview");
         this.__submitted = new ObservedPropertySimplePU(false, this, "submitted");
         this.__favorites = new ObservedPropertyObjectPU([], this, "favorites");
         this.__recent = new ObservedPropertyObjectPU([], this, "recent");
         this.__theme = new ObservedPropertySimplePU('light', this, "theme");
         this.__showRecent = new ObservedPropertySimplePU(true, this, "showRecent");
-        this.__suggestions = new ObservedPropertyObjectPU([], this, "suggestions");
         this.__toastText = new ObservedPropertySimplePU('', this, "toastText");
         this.__showToastFlag = new ObservedPropertySimplePU(false, this, "showToastFlag");
         this.__expandedQ = new ObservedPropertySimplePU(-1, this, "expandedQ");
@@ -112,10 +178,6 @@ class Index extends ViewPU {
         this.__confirmMessage = new ObservedPropertySimplePU('', this, "confirmMessage");
         this.__confirmAction = new ObservedPropertySimplePU('', this, "confirmAction");
         this.__showConfirm = new ObservedPropertySimplePU(false, this, "showConfirm");
-        this.__suggestTitle = new ObservedPropertySimplePU('', this, "suggestTitle");
-        this.__suggestContent = new ObservedPropertySimplePU('', this, "suggestContent");
-        this.__suggestImage = new ObservedPropertySimplePU('', this, "suggestImage");
-        this.__lastSyncedAt = new ObservedPropertySimplePU(0, this, "lastSyncedAt");
         this.__username = new ObservedPropertySimplePU('', this, "username");
         this.__userInput = new ObservedPropertySimplePU('', this, "userInput");
         this.__passInput = new ObservedPropertySimplePU('', this, "passInput");
@@ -129,6 +191,12 @@ class Index extends ViewPU {
         this.__newPassInput = new ObservedPropertySimplePU('', this, "newPassInput");
         this.__confirmPassInput = new ObservedPropertySimplePU('', this, "confirmPassInput");
         this.__pwdHint = new ObservedPropertySimplePU('', this, "pwdHint");
+        this.__profileNickname = new ObservedPropertySimplePU('', this, "profileNickname");
+        this.__profileAvatar = new ObservedPropertySimplePU('', this, "profileAvatar");
+        this.__profileContact = new ObservedPropertySimplePU('', this, "profileContact");
+        this.__profileStudyReminder = new ObservedPropertySimplePU(true, this, "profileStudyReminder");
+        this.__profileAutoHistory = new ObservedPropertySimplePU(true, this, "profileAutoHistory");
+        this.__profileHint = new ObservedPropertySimplePU('', this, "profileHint");
         this.__checkingUpdate = new ObservedPropertySimplePU(false, this, "checkingUpdate");
         this.__updateHint = new ObservedPropertySimplePU('', this, "updateHint");
         this.toastTimer = 0;
@@ -137,16 +205,15 @@ class Index extends ViewPU {
         this.tabChangeFromHds = false;
         this.tabs = [
             { key: 'home', label: '首页', icon: 'home' },
-            { key: 'suggest', label: '建议', icon: 'suggest' },
+            { key: 'all', label: '全部', icon: 'grid' },
             { key: 'favorites', label: '收藏', icon: 'star' },
+            { key: 'atlas', label: '图册', icon: 'image' },
             { key: 'method', label: '方法', icon: 'method' },
-            { key: 'random', label: '随机', icon: 'random' },
             { key: 'settings', label: '设置', icon: 'settings' }
         ];
-        this.quickKeywords = ['水资源', '自然灾害', '生态', '气候', '人口', '交通'];
+        this.avatarPresets = ['preset:blue', 'preset:green', 'preset:orange', 'preset:purple'];
         this.themeOptions = [
             { key: 'harmony', label: '鸿蒙风格', desc: 'HarmonyOS 蓝，圆润纯净的系统美学', icon: 'harmony', swatches: ['#0A59F7', '#E7F0FF', '#F1F3F7'] },
-            { key: 'google', label: 'Google 风格', desc: '经典 Google 蓝，简洁明快的搜索体验', icon: 'google', swatches: ['#1A73E8', '#E8F0FE', '#FFFFFF'] },
             { key: 'light', label: '浅色模式', desc: '清爽明亮的白色界面', icon: 'sun', swatches: ['#2563EB', '#EAF2FF', '#F4F6FA'] },
             { key: 'dark', label: '深色模式', desc: '夜间护眼，低亮度不刺眼', icon: 'moon', swatches: ['#8AB4FF', '#1B2A44', '#0E1117'] },
             { key: 'beige', label: '米黄色模式', desc: '温暖纸感，长时间阅读更舒适', icon: 'palette', swatches: ['#3B66A8', '#F5EEDE', '#F2EAD7'] }
@@ -157,14 +224,14 @@ class Index extends ViewPU {
             { value: 2, label: '大', desc: '阅读更省力' }
         ];
         this.faqs = [
-            { q: '怎么搜索地理主题？', a: '在首页搜索框输入关键词（如"水资源""自然灾害""气候"），也可以点麦克风语音搜索，或拍照搜题：拍一张地理题目，应用会自动提取关键词并匹配答题模板。' },
+            { q: '怎么搜索地理主题？', a: '在首页搜索框输入关键词（如"水资源""自然灾害""气候"），点击搜索即可匹配对应的答题模板。' },
             { q: '怎么收藏主题？', a: '打开任意主题详情页，点右上角的星标即可收藏；收藏后可在底部"收藏"页查看，再次点星标可取消收藏。' },
-            { q: '答题方法论在哪里看？', a: '底部导航"方法"页整理了卷面结构与赋分规律，以及四大方法论模块，建议先背维度再做题。' },
-            { q: '我的记录会保存吗？', a: '收藏和建议会保存在本机，可随时查看；最近浏览记录保存在本机，可在本页清除。' },
-            { q: '主题颜色能改吗？', a: '可以。进入“设置 → 外观主题”，提供鸿蒙风格 / Google 风格 / 浅色 / 深色 / 米黄色五套主题，选择后立即生效并自动记住，下次打开保持。' },
-            { q: '怎么注册账号？', a: '进入“设置 → 账号与安全”，输入 2-20 位用户名和至少 6 位密码即可注册并自动登录。账号与密码（加盐哈希）仅保存在本机，支持修改密码、退出登录和注销账号。' },
+            { q: '答题方法论在哪里看？', a: '底部导航"方法"页整理了卷面结构与赋分规律，以及四大方法论模块，先背维度再做题。' },
+            { q: '我的记录会保存吗？', a: '收藏内容会保存在本机，可随时查看；最近浏览记录保存在本机，可在本页清除。' },
+            { q: '主题颜色能改吗？', a: '可以。进入“设置 → 外观主题”，提供鸿蒙风格 / 浅色 / 深色 / 米黄色四套主题，选择后立即生效并自动记住，下次打开保持。' },
+            { q: '怎么注册账号？', a: '进入“设置 → 账号与安全”，输入 2-20 位用户名和至少 6 位密码即可注册并自动登录。账号与密码（加盐哈希）仅保存在本机，支持编辑个人资料、修改密码、退出登录和注销账号。' },
             { q: '正文字号可以调整吗？', a: '可以。进入“设置 → 外观主题”，在“正文字号”中选择小 / 标准 / 大，答题正文会立即按新的字号显示，并自动记住。' },
-            { q: '数据保存在哪里？', a: '收藏、最近浏览、建议与账号都保存在本机，不会上传服务器。你可以在“设置 → 数据管理”中分别清除，或一键恢复默认设置。' }
+            { q: '数据保存在哪里？', a: '收藏、最近浏览与账号资料都保存在本机，不会上传服务器。你可以在“设置 → 数据管理”中分别清除，或一键恢复默认设置。' }
         ];
         this.setInitiallyProvidedValue(params);
         this.finalizeConstruction();
@@ -182,6 +249,18 @@ class Index extends ViewPU {
         if (params.searchResults !== undefined) {
             this.searchResults = params.searchResults;
         }
+        if (params.hotKeywords !== undefined) {
+            this.hotKeywords = params.hotKeywords;
+        }
+        if (params.allGroupFilter !== undefined) {
+            this.allGroupFilter = params.allGroupFilter;
+        }
+        if (params.atlasFilter !== undefined) {
+            this.atlasFilter = params.atlasFilter;
+        }
+        if (params.atlasPreview !== undefined) {
+            this.atlasPreview = params.atlasPreview;
+        }
         if (params.submitted !== undefined) {
             this.submitted = params.submitted;
         }
@@ -196,9 +275,6 @@ class Index extends ViewPU {
         }
         if (params.showRecent !== undefined) {
             this.showRecent = params.showRecent;
-        }
-        if (params.suggestions !== undefined) {
-            this.suggestions = params.suggestions;
         }
         if (params.toastText !== undefined) {
             this.toastText = params.toastText;
@@ -226,18 +302,6 @@ class Index extends ViewPU {
         }
         if (params.showConfirm !== undefined) {
             this.showConfirm = params.showConfirm;
-        }
-        if (params.suggestTitle !== undefined) {
-            this.suggestTitle = params.suggestTitle;
-        }
-        if (params.suggestContent !== undefined) {
-            this.suggestContent = params.suggestContent;
-        }
-        if (params.suggestImage !== undefined) {
-            this.suggestImage = params.suggestImage;
-        }
-        if (params.lastSyncedAt !== undefined) {
-            this.lastSyncedAt = params.lastSyncedAt;
         }
         if (params.username !== undefined) {
             this.username = params.username;
@@ -278,6 +342,24 @@ class Index extends ViewPU {
         if (params.pwdHint !== undefined) {
             this.pwdHint = params.pwdHint;
         }
+        if (params.profileNickname !== undefined) {
+            this.profileNickname = params.profileNickname;
+        }
+        if (params.profileAvatar !== undefined) {
+            this.profileAvatar = params.profileAvatar;
+        }
+        if (params.profileContact !== undefined) {
+            this.profileContact = params.profileContact;
+        }
+        if (params.profileStudyReminder !== undefined) {
+            this.profileStudyReminder = params.profileStudyReminder;
+        }
+        if (params.profileAutoHistory !== undefined) {
+            this.profileAutoHistory = params.profileAutoHistory;
+        }
+        if (params.profileHint !== undefined) {
+            this.profileHint = params.profileHint;
+        }
         if (params.checkingUpdate !== undefined) {
             this.checkingUpdate = params.checkingUpdate;
         }
@@ -299,8 +381,8 @@ class Index extends ViewPU {
         if (params.tabs !== undefined) {
             this.tabs = params.tabs;
         }
-        if (params.quickKeywords !== undefined) {
-            this.quickKeywords = params.quickKeywords;
+        if (params.avatarPresets !== undefined) {
+            this.avatarPresets = params.avatarPresets;
         }
         if (params.themeOptions !== undefined) {
             this.themeOptions = params.themeOptions;
@@ -319,12 +401,15 @@ class Index extends ViewPU {
         this.__selectedTopic.purgeDependencyOnElmtId(rmElmtId);
         this.__searchQuery.purgeDependencyOnElmtId(rmElmtId);
         this.__searchResults.purgeDependencyOnElmtId(rmElmtId);
+        this.__hotKeywords.purgeDependencyOnElmtId(rmElmtId);
+        this.__allGroupFilter.purgeDependencyOnElmtId(rmElmtId);
+        this.__atlasFilter.purgeDependencyOnElmtId(rmElmtId);
+        this.__atlasPreview.purgeDependencyOnElmtId(rmElmtId);
         this.__submitted.purgeDependencyOnElmtId(rmElmtId);
         this.__favorites.purgeDependencyOnElmtId(rmElmtId);
         this.__recent.purgeDependencyOnElmtId(rmElmtId);
         this.__theme.purgeDependencyOnElmtId(rmElmtId);
         this.__showRecent.purgeDependencyOnElmtId(rmElmtId);
-        this.__suggestions.purgeDependencyOnElmtId(rmElmtId);
         this.__toastText.purgeDependencyOnElmtId(rmElmtId);
         this.__showToastFlag.purgeDependencyOnElmtId(rmElmtId);
         this.__expandedQ.purgeDependencyOnElmtId(rmElmtId);
@@ -334,10 +419,6 @@ class Index extends ViewPU {
         this.__confirmMessage.purgeDependencyOnElmtId(rmElmtId);
         this.__confirmAction.purgeDependencyOnElmtId(rmElmtId);
         this.__showConfirm.purgeDependencyOnElmtId(rmElmtId);
-        this.__suggestTitle.purgeDependencyOnElmtId(rmElmtId);
-        this.__suggestContent.purgeDependencyOnElmtId(rmElmtId);
-        this.__suggestImage.purgeDependencyOnElmtId(rmElmtId);
-        this.__lastSyncedAt.purgeDependencyOnElmtId(rmElmtId);
         this.__username.purgeDependencyOnElmtId(rmElmtId);
         this.__userInput.purgeDependencyOnElmtId(rmElmtId);
         this.__passInput.purgeDependencyOnElmtId(rmElmtId);
@@ -351,6 +432,12 @@ class Index extends ViewPU {
         this.__newPassInput.purgeDependencyOnElmtId(rmElmtId);
         this.__confirmPassInput.purgeDependencyOnElmtId(rmElmtId);
         this.__pwdHint.purgeDependencyOnElmtId(rmElmtId);
+        this.__profileNickname.purgeDependencyOnElmtId(rmElmtId);
+        this.__profileAvatar.purgeDependencyOnElmtId(rmElmtId);
+        this.__profileContact.purgeDependencyOnElmtId(rmElmtId);
+        this.__profileStudyReminder.purgeDependencyOnElmtId(rmElmtId);
+        this.__profileAutoHistory.purgeDependencyOnElmtId(rmElmtId);
+        this.__profileHint.purgeDependencyOnElmtId(rmElmtId);
         this.__checkingUpdate.purgeDependencyOnElmtId(rmElmtId);
         this.__updateHint.purgeDependencyOnElmtId(rmElmtId);
     }
@@ -359,12 +446,15 @@ class Index extends ViewPU {
         this.__selectedTopic.aboutToBeDeleted();
         this.__searchQuery.aboutToBeDeleted();
         this.__searchResults.aboutToBeDeleted();
+        this.__hotKeywords.aboutToBeDeleted();
+        this.__allGroupFilter.aboutToBeDeleted();
+        this.__atlasFilter.aboutToBeDeleted();
+        this.__atlasPreview.aboutToBeDeleted();
         this.__submitted.aboutToBeDeleted();
         this.__favorites.aboutToBeDeleted();
         this.__recent.aboutToBeDeleted();
         this.__theme.aboutToBeDeleted();
         this.__showRecent.aboutToBeDeleted();
-        this.__suggestions.aboutToBeDeleted();
         this.__toastText.aboutToBeDeleted();
         this.__showToastFlag.aboutToBeDeleted();
         this.__expandedQ.aboutToBeDeleted();
@@ -374,10 +464,6 @@ class Index extends ViewPU {
         this.__confirmMessage.aboutToBeDeleted();
         this.__confirmAction.aboutToBeDeleted();
         this.__showConfirm.aboutToBeDeleted();
-        this.__suggestTitle.aboutToBeDeleted();
-        this.__suggestContent.aboutToBeDeleted();
-        this.__suggestImage.aboutToBeDeleted();
-        this.__lastSyncedAt.aboutToBeDeleted();
         this.__username.aboutToBeDeleted();
         this.__userInput.aboutToBeDeleted();
         this.__passInput.aboutToBeDeleted();
@@ -391,6 +477,12 @@ class Index extends ViewPU {
         this.__newPassInput.aboutToBeDeleted();
         this.__confirmPassInput.aboutToBeDeleted();
         this.__pwdHint.aboutToBeDeleted();
+        this.__profileNickname.aboutToBeDeleted();
+        this.__profileAvatar.aboutToBeDeleted();
+        this.__profileContact.aboutToBeDeleted();
+        this.__profileStudyReminder.aboutToBeDeleted();
+        this.__profileAutoHistory.aboutToBeDeleted();
+        this.__profileHint.aboutToBeDeleted();
         this.__checkingUpdate.aboutToBeDeleted();
         this.__updateHint.aboutToBeDeleted();
         SubscriberManager.Get().delete(this.id__());
@@ -423,6 +515,34 @@ class Index extends ViewPU {
     }
     set searchResults(newValue: Topic[]) {
         this.__searchResults.set(newValue);
+    }
+    private __hotKeywords: ObservedPropertyObjectPU<string[]>;
+    get hotKeywords() {
+        return this.__hotKeywords.get();
+    }
+    set hotKeywords(newValue: string[]) {
+        this.__hotKeywords.set(newValue);
+    }
+    private __allGroupFilter: ObservedPropertySimplePU<string>;
+    get allGroupFilter() {
+        return this.__allGroupFilter.get();
+    }
+    set allGroupFilter(newValue: string) {
+        this.__allGroupFilter.set(newValue);
+    }
+    private __atlasFilter: ObservedPropertySimplePU<string>;
+    get atlasFilter() {
+        return this.__atlasFilter.get();
+    }
+    set atlasFilter(newValue: string) {
+        this.__atlasFilter.set(newValue);
+    }
+    private __atlasPreview: ObservedPropertyObjectPU<AtlasItem | null>;
+    get atlasPreview() {
+        return this.__atlasPreview.get();
+    }
+    set atlasPreview(newValue: AtlasItem | null) {
+        this.__atlasPreview.set(newValue);
     }
     private __submitted: ObservedPropertySimplePU<boolean>;
     get submitted() {
@@ -458,13 +578,6 @@ class Index extends ViewPU {
     }
     set showRecent(newValue: boolean) {
         this.__showRecent.set(newValue);
-    }
-    private __suggestions: ObservedPropertyObjectPU<Suggestion[]>;
-    get suggestions() {
-        return this.__suggestions.get();
-    }
-    set suggestions(newValue: Suggestion[]) {
-        this.__suggestions.set(newValue);
     }
     private __toastText: ObservedPropertySimplePU<string>;
     get toastText() {
@@ -528,35 +641,6 @@ class Index extends ViewPU {
     }
     set showConfirm(newValue: boolean) {
         this.__showConfirm.set(newValue);
-    }
-    // 建议发布表单
-    private __suggestTitle: ObservedPropertySimplePU<string>;
-    get suggestTitle() {
-        return this.__suggestTitle.get();
-    }
-    set suggestTitle(newValue: string) {
-        this.__suggestTitle.set(newValue);
-    }
-    private __suggestContent: ObservedPropertySimplePU<string>;
-    get suggestContent() {
-        return this.__suggestContent.get();
-    }
-    set suggestContent(newValue: string) {
-        this.__suggestContent.set(newValue);
-    }
-    private __suggestImage: ObservedPropertySimplePU<string>;
-    get suggestImage() {
-        return this.__suggestImage.get();
-    }
-    set suggestImage(newValue: string) {
-        this.__suggestImage.set(newValue);
-    }
-    private __lastSyncedAt: ObservedPropertySimplePU<number>;
-    get lastSyncedAt() {
-        return this.__lastSyncedAt.get();
-    }
-    set lastSyncedAt(newValue: number) {
-        this.__lastSyncedAt.set(newValue);
     }
     // 本地用户名
     private __username: ObservedPropertySimplePU<string>;
@@ -651,6 +735,49 @@ class Index extends ViewPU {
     set pwdHint(newValue: string) {
         this.__pwdHint.set(newValue);
     }
+    // 个人资料：昵称 / 头像 / 联系方式 / 偏好设置
+    private __profileNickname: ObservedPropertySimplePU<string>;
+    get profileNickname() {
+        return this.__profileNickname.get();
+    }
+    set profileNickname(newValue: string) {
+        this.__profileNickname.set(newValue);
+    }
+    private __profileAvatar: ObservedPropertySimplePU<string>;
+    get profileAvatar() {
+        return this.__profileAvatar.get();
+    }
+    set profileAvatar(newValue: string) {
+        this.__profileAvatar.set(newValue);
+    }
+    private __profileContact: ObservedPropertySimplePU<string>;
+    get profileContact() {
+        return this.__profileContact.get();
+    }
+    set profileContact(newValue: string) {
+        this.__profileContact.set(newValue);
+    }
+    private __profileStudyReminder: ObservedPropertySimplePU<boolean>;
+    get profileStudyReminder() {
+        return this.__profileStudyReminder.get();
+    }
+    set profileStudyReminder(newValue: boolean) {
+        this.__profileStudyReminder.set(newValue);
+    }
+    private __profileAutoHistory: ObservedPropertySimplePU<boolean>;
+    get profileAutoHistory() {
+        return this.__profileAutoHistory.get();
+    }
+    set profileAutoHistory(newValue: boolean) {
+        this.__profileAutoHistory.set(newValue);
+    }
+    private __profileHint: ObservedPropertySimplePU<string>;
+    get profileHint() {
+        return this.__profileHint.get();
+    }
+    set profileHint(newValue: string) {
+        this.__profileHint.set(newValue);
+    }
     private __checkingUpdate: ObservedPropertySimplePU<boolean>;
     get checkingUpdate() {
         return this.__checkingUpdate.get();
@@ -671,7 +798,7 @@ class Index extends ViewPU {
     private hdsTabController: HdsTabsController;
     private tabChangeFromHds: boolean;
     private tabs: TabItem[];
-    private quickKeywords: string[];
+    private avatarPresets: string[];
     private themeOptions: ThemeOption[];
     private fontOptions: FontOption[];
     private faqs: FaqItem[];
@@ -679,33 +806,44 @@ class Index extends ViewPU {
         this.loadAll();
     }
     private async loadAll(): Promise<void> {
+        // 从 rawfile/topics.txt 读取答题模板（用户编辑 txt 即可增减模板）
+        await loadTopicsFromRawfile(this.context);
+        this.hotKeywords = buildHotKeywords();
         this.favorites = await loadFavorites(this.context);
         this.recent = await loadRecent(this.context);
         this.theme = await loadTheme(this.context);
         this.showRecent = await loadShowRecent(this.context);
-        this.suggestions = await loadSuggestions(this.context);
         this.username = await loadUsername(this.context);
         this.fontScale = await loadFontScale(this.context);
         await this.refreshAccountMeta();
-        this.lastSyncedAt = Date.now();
     }
     private async refreshAccountMeta(): Promise<void> {
         this.accountCount = (await loadAccounts(this.context)).length;
         if (this.username.length > 0) {
             const info: Account | null = await loadAccountInfo(this.context, this.username);
             this.accountCreatedAt = info !== null ? info.createdAt : 0;
+            if (info !== null) {
+                this.profileNickname = info.nickname;
+                this.profileAvatar = info.avatar;
+                this.profileContact = info.contact;
+                this.profileStudyReminder = info.preferences.studyReminder;
+                this.profileAutoHistory = info.preferences.autoSaveHistory;
+            }
         }
         else {
             this.accountCreatedAt = 0;
+            this.profileNickname = '';
+            this.profileAvatar = '';
+            this.profileContact = '';
+            this.profileStudyReminder = true;
+            this.profileAutoHistory = true;
         }
     }
     // ---------- 主题配色（统一色板） ----------
-    // 取值顺序：鸿蒙风格 / Google 风格 / 浅色模式 / 深色模式 / 米黄色模式
-    private tone(harmony: string, google: string, light: string, dark: string, beige: string): string {
+    // 取值顺序：鸿蒙风格 / 浅色模式 / 深色模式 / 米黄色模式
+    private tone(harmony: string, light: string, dark: string, beige: string): string {
         if (this.theme === 'harmony')
             return harmony;
-        if (this.theme === 'google')
-            return google;
         if (this.theme === 'dark')
             return dark;
         if (this.theme === 'beige')
@@ -713,53 +851,53 @@ class Index extends ViewPU {
         return light;
     }
     bgColor(): string {
-        return this.tone('#F1F3F7', '#FFFFFF', '#F4F6FA', '#0E1117', '#F2EAD7');
+        return this.tone('#F1F3F7', '#F4F6FA', '#0E1117', '#F2EAD7');
     }
     cardColor(): string {
-        return this.tone('#FFFFFF', '#FFFFFF', '#FFFFFF', '#171C25', '#FFFCF4');
+        return this.tone('#FFFFFF', '#FFFFFF', '#171C25', '#FFFCF4');
     }
     searchBg(): string {
-        return this.tone('#EDF0F5', '#F1F3F4', '#EEF1F6', '#232B38', '#EBE2CC');
+        return this.tone('#EDF0F5', '#EEF1F6', '#232B38', '#EBE2CC');
     }
     textColor(): string {
-        return this.tone('#182431', '#202124', '#0F172A', '#F2F5F9', '#43392A');
+        return this.tone('#182431', '#0F172A', '#F2F5F9', '#43392A');
     }
     subTextColor(): string {
-        return this.tone('#5C6B7A', '#5F6368', '#64748B', '#AAB6C7', '#857A63');
+        return this.tone('#5C6B7A', '#64748B', '#AAB6C7', '#857A63');
     }
     faintTextColor(): string {
         // 深色模式提亮，保证未选中图标/文字在深底上对比度充足
-        return this.tone('#98A2AE', '#9AA0A6', '#94A3B8', '#9CA9BD', '#A89B80');
+        return this.tone('#98A2AE', '#94A3B8', '#9CA9BD', '#A89B80');
     }
     primaryColor(): string {
-        return this.tone('#0A59F7', '#1A73E8', '#2563EB', '#8AB4FF', '#3B66A8');
+        return this.tone('#0A59F7', '#2563EB', '#8AB4FF', '#3B66A8');
     }
     lineColor(): string {
-        return this.tone('#E5E9F0', '#E8EAED', '#E6EAF2', '#333E50', '#E6DBC3');
+        return this.tone('#E5E9F0', '#E6EAF2', '#333E50', '#E6DBC3');
     }
     grayCard(): string {
-        return this.tone('#F3F5F9', '#F8F9FA', '#F5F7FB', '#1F2733', '#F5EEDE');
+        return this.tone('#F3F5F9', '#F5F7FB', '#1F2733', '#F5EEDE');
     }
     accentBg(): string {
-        return this.tone('#E7F0FF', '#E8F0FE', '#EAF2FF', '#1B2A44', '#E4EAF4');
+        return this.tone('#E7F0FF', '#EAF2FF', '#1B2A44', '#E4EAF4');
     }
     warnBg(): string {
-        return this.tone('#FFF6E5', '#FEF7E0', '#FFF8EB', '#372B14', '#F9EFD8');
+        return this.tone('#FFF6E5', '#FFF8EB', '#372B14', '#F9EFD8');
     }
     warnColor(): string {
-        return this.tone('#B26A00', '#B06000', '#B45309', '#E9BE6B', '#96660F');
+        return this.tone('#B26A00', '#B45309', '#E9BE6B', '#96660F');
     }
     chipColor(): string {
-        return this.tone('#FFF1D6', '#FEF7E0', '#FFF1D6', '#3C2E12', '#F6E6C6');
+        return this.tone('#FFF1D6', '#FFF1D6', '#3C2E12', '#F6E6C6');
     }
     greenColor(): string {
-        return this.tone('#0B8043', '#137333', '#16A34A', '#7DD8A0', '#3F7D4E');
+        return this.tone('#0B8043', '#16A34A', '#7DD8A0', '#3F7D4E');
     }
     greenBg(): string {
-        return this.tone('#E3F4E9', '#E6F4EA', '#DCFCE7', '#16301F', '#E3F0E3');
+        return this.tone('#E3F4E9', '#DCFCE7', '#16301F', '#E3F0E3');
     }
     dangerColor(): string {
-        return this.tone('#D93A3A', '#D93025', '#DC2626', '#F28B82', '#B4442E');
+        return this.tone('#D93A3A', '#DC2626', '#F28B82', '#B4442E');
     }
     // 落在主色底上的前景色（深色模式主色偏亮，改用深色文字保证对比度）
     primaryTextColor(): string {
@@ -769,8 +907,6 @@ class Index extends ViewPU {
     cardRadius(): number {
         if (this.theme === 'harmony')
             return 20;
-        if (this.theme === 'google')
-            return 16;
         if (this.theme === 'dark')
             return 18;
         if (this.theme === 'beige')
@@ -824,12 +960,6 @@ class Index extends ViewPU {
             return {
                 angle: 135,
                 colors: [['#4E7CB8', 0.0], ['#7C9CC4', 0.5], ['#B9B09A', 1.0]]
-            };
-        }
-        if (this.theme === 'google') {
-            return {
-                angle: 135,
-                colors: [['#1A73E8', 0.0], ['#4B93F0', 0.55], ['#7BB4F5', 1.0]]
             };
         }
         return {
@@ -893,6 +1023,12 @@ class Index extends ViewPU {
             return '#3D3B66A8';
         return '#D9E8FF';
     }
+    // HDS 沉浸光感胶囊跟随系统浅色渲染，深色主题下需手动提供深色图标/文字，保证对比度
+    navIconColor(active: boolean): string {
+        if (this.theme === 'dark')
+            return active ? '#0A59F7' : '#55657B';
+        return active ? this.primaryColor() : this.faintTextColor();
+    }
     // 悬浮按钮 / 弹层配色（ArkUI 十六进制为 #AARRGGBB，alpha 在前）
     fabBg(): string {
         return this.theme === 'dark' ? '#EE1B2028' : '#F7FFFFFF';
@@ -950,9 +1086,12 @@ class Index extends ViewPU {
         this.favDetail = this.favorites.indexOf(topic.id) >= 0;
         this.expandedQ = -1;
         this.selectedTopic = topic;
-        addRecent(this.context, topic.id).then((ids: string[]) => {
-            this.recent = ids;
-        });
+        // 偏好设置：关闭“自动保存最近浏览”后不再写入历史
+        if (this.profileAutoHistory) {
+            addRecent(this.context, topic.id).then((ids: string[]) => {
+                this.recent = ids;
+            });
+        }
     }
     private closeTopic(): void {
         this.selectedTopic = null;
@@ -960,6 +1099,10 @@ class Index extends ViewPU {
     onBackPress(): boolean {
         if (this.showConfirm) {
             this.showConfirm = false;
+            return true;
+        }
+        if (this.atlasPreview !== null) {
+            this.atlasPreview = null;
             return true;
         }
         if (this.selectedTopic !== null) {
@@ -980,11 +1123,6 @@ class Index extends ViewPU {
         return 0;
     }
     private handleTab(key: string): void {
-        if (key === 'random') {
-            const idx = Math.floor(Math.random() * topics.length);
-            this.openTopic(topics[idx]);
-            return;
-        }
         this.selectedTopic = null;
         if (key === 'settings') {
             this.settingsPage = 'root';
@@ -999,12 +1137,6 @@ class Index extends ViewPU {
         if (index < 0 || index >= this.tabs.length)
             return;
         const key: string = this.tabs[index].key;
-        if (key === 'random') {
-            // “随机”仅打开随机主题，不切换当前页签
-            this.handleTab('random');
-            this.hdsTabController.changeIndex(this.tabPos(this.currentTab));
-            return;
-        }
         this.tabChangeFromHds = true;
         this.handleTab(key);
         this.tabChangeFromHds = false;
@@ -1012,7 +1144,7 @@ class Index extends ViewPU {
     private doSearch(): void {
         const kw = this.searchQuery.trim();
         this.submitted = true;
-        this.searchResults = kw.length > 0 ? searchTopics(kw) : [];
+        this.searchResults = kw.length > 0 ? smartSearch(kw) : [];
     }
     private async toggleFavDetail(): Promise<void> {
         if (!this.selectedTopic)
@@ -1037,32 +1169,8 @@ class Index extends ViewPU {
         this.theme = mode;
         await saveTheme(this.context, mode);
     }
-    // 图片选择（拍照/相册）
-    private async pickImage(): Promise<void> {
-        try {
-            const picker = new photoAccessHelper.PhotoViewPicker();
-            const result = await picker.select({
-                MIMEType: photoAccessHelper.PhotoViewMIMETypes.IMAGE_TYPE,
-                maxSelectNumber: 1
-            });
-            if (result.photoUris.length > 0) {
-                this.suggestImage = result.photoUris[0];
-            }
-        }
-        catch (err) {
-            this.showMsg('图片选择已取消');
-        }
-    }
-    // 语音搜索：本端无云端 ASR，给提示（对齐原 Web 的降级行为）
-    private voiceSearch(): void {
-        this.showMsg('当前设备暂不支持语音识别，请手动输入');
-    }
-    // 图片搜题：本端无云端 OCR/AI，提示（保留入口，不改核心逻辑）
-    private imageSearch(): void {
-        this.showMsg('当前设备暂不支持拍照搜题，请手动输入关键词');
-    }
     private shareApp(): void {
-        const text = '推荐一个地理答题模板 App「GeoHelper」：覆盖 15 章广东地理主观题考点，' +
+        const text = `推荐一个地理答题模板 App「GeoHelper」：覆盖 ${topics.length} 章广东地理主观题考点，` +
             '按「维度模型 + 踩分关键词 + 易漏点 + 真题精析 + 速记口诀」整理，先背维度再做题，答题更有条理。';
         try {
             const data = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, text);
@@ -1075,34 +1183,6 @@ class Index extends ViewPU {
         catch (err) {
             this.showMsg('复制失败，请稍后重试');
         }
-    }
-    private async publishSuggestion(): Promise<void> {
-        const t = this.suggestTitle.trim();
-        const c = this.suggestContent.trim();
-        if (t.length === 0) {
-            this.showMsg('请填写建议标题');
-            return;
-        }
-        if (c.length === 0) {
-            this.showMsg('请填写建议内容');
-            return;
-        }
-        await addSuggestion(this.context, t, c, this.suggestImage);
-        this.suggestions = await loadSuggestions(this.context);
-        this.suggestTitle = '';
-        this.suggestContent = '';
-        this.suggestImage = '';
-        this.lastSyncedAt = Date.now();
-        this.showMsg('发布成功');
-    }
-    private async deleteSuggestion(id: string): Promise<void> {
-        this.suggestions = await removeSuggestion(this.context, id);
-        this.showMsg('已删除该建议');
-    }
-    private async refreshSuggestions(): Promise<void> {
-        this.suggestions = await loadSuggestions(this.context);
-        this.lastSyncedAt = Date.now();
-        this.showMsg('已刷新');
     }
     private askConfirm(title: string, message: string, action: string): void {
         this.confirmTitle = title;
@@ -1119,12 +1199,6 @@ class Index extends ViewPU {
         else if (this.confirmAction === 'clearFav') {
             this.favorites = await clearFavorites(this.context);
             this.showMsg('已清空收藏');
-        }
-        else if (this.confirmAction === 'clearSuggest') {
-            await clearSuggestions(this.context);
-            this.suggestions = [];
-            this.lastSyncedAt = Date.now();
-            this.showMsg('已清空我的建议');
         }
         else if (this.confirmAction === 'resetSettings') {
             await resetPreferences(this.context);
@@ -1201,6 +1275,50 @@ class Index extends ViewPU {
             this.showMsg(res.message);
         }
     }
+    // 头像预设色：未选择相册图片时按昵称首字渲染彩色头像
+    private avatarColor(avatar: string): string {
+        if (avatar === 'preset:green')
+            return '#12A594';
+        if (avatar === 'preset:orange')
+            return '#F08A24';
+        if (avatar === 'preset:purple')
+            return '#7B61FF';
+        if (avatar === 'preset:blue')
+            return '#0A59F7';
+        return '#4A6FA5';
+    }
+    // 从相册选择一张头像图片，Uri 随账号资料持久化
+    private async pickAvatar(): Promise<void> {
+        try {
+            const picker = new photoAccessHelper.PhotoViewPicker();
+            const result = await picker.select({
+                MIMEType: photoAccessHelper.PhotoViewMIMETypes.IMAGE_TYPE,
+                maxSelectNumber: 1
+            });
+            if (result.photoUris.length > 0) {
+                this.profileAvatar = result.photoUris[0];
+            }
+        }
+        catch (err) {
+            this.showMsg('头像选择已取消');
+        }
+    }
+    // 保存昵称、头像、联系方式与偏好设置到本机账号
+    private async submitProfile(): Promise<void> {
+        if (this.username.length === 0) {
+            this.goSettingsPage('account');
+            return;
+        }
+        const prefs: UserPreferences = {
+            studyReminder: this.profileStudyReminder,
+            autoSaveHistory: this.profileAutoHistory
+        };
+        const res: AuthResult = await saveUserProfile(this.context, this.username, this.profileNickname, this.profileAvatar, this.profileContact, prefs);
+        this.profileHint = res.ok ? '' : res.message;
+        if (res.ok) {
+            this.showMsg(res.message);
+        }
+    }
     private async setFontScale(value: number): Promise<void> {
         this.fontScale = value;
         await saveFontScale(this.context, value);
@@ -1214,7 +1332,7 @@ class Index extends ViewPU {
         this.updateHint = '正在检查更新…';
         setTimeout(() => {
             this.checkingUpdate = false;
-            this.updateHint = '已是最新版本 v1.2.0';
+            this.updateHint = '已是最新版本 v' + APP_VERSION;
             this.showMsg('已是最新版本');
         }, 900);
     }
@@ -1315,9 +1433,9 @@ class Index extends ViewPU {
                                 this.HomeView.bind(this)();
                             });
                         }
-                        else if (this.currentTab === 'suggest') {
+                        else if (this.currentTab === 'all') {
                             this.ifElseBranchUpdateFunction(1, () => {
-                                this.SuggestView.bind(this)();
+                                this.AllTopicsView.bind(this)();
                             });
                         }
                         else if (this.currentTab === 'favorites') {
@@ -1325,18 +1443,23 @@ class Index extends ViewPU {
                                 this.FavoritesView.bind(this)();
                             });
                         }
-                        else if (this.currentTab === 'method') {
+                        else if (this.currentTab === 'atlas') {
                             this.ifElseBranchUpdateFunction(3, () => {
+                                this.AtlasView.bind(this)();
+                            });
+                        }
+                        else if (this.currentTab === 'method') {
+                            this.ifElseBranchUpdateFunction(4, () => {
                                 this.MethodView.bind(this)();
                             });
                         }
                         else if (this.currentTab === 'settings') {
-                            this.ifElseBranchUpdateFunction(4, () => {
+                            this.ifElseBranchUpdateFunction(5, () => {
                                 this.SettingsView.bind(this)();
                             });
                         }
                         else {
-                            this.ifElseBranchUpdateFunction(5, () => {
+                            this.ifElseBranchUpdateFunction(6, () => {
                             });
                         }
                     }, If);
@@ -1487,6 +1610,111 @@ class Index extends ViewPU {
                     Column.pop();
                 });
             }
+            // 图册大图预览浮层
+            else {
+                this.ifElseBranchUpdateFunction(1, () => {
+                });
+            }
+        }, If);
+        If.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            If.create();
+            // 图册大图预览浮层
+            if (this.atlasPreview !== null) {
+                this.ifElseBranchUpdateFunction(0, () => {
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Column.create();
+                        Column.width('100%');
+                        Column.height('100%');
+                        Column.backgroundColor('#E6000000');
+                        Column.onClick(() => { this.atlasPreview = null; });
+                    }, Column);
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Row.create();
+                        Row.width('100%');
+                        Row.padding({ left: 18, right: 18, top: 12, bottom: 12 });
+                        Row.alignItems(VerticalAlign.Center);
+                    }, Row);
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Text.create(this.atlasPreview!.title);
+                        Text.fontSize(this.fs(16));
+                        Text.fontWeight(FontWeight.Bold);
+                        Text.fontColor('#FFFFFF');
+                        Text.layoutWeight(1);
+                        Text.maxLines(1);
+                        Text.textOverflow({ overflow: TextOverflow.Ellipsis });
+                    }, Text);
+                    Text.pop();
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Column.create();
+                        Column.width(34);
+                        Column.height(34);
+                        Column.borderRadius(17);
+                        Column.backgroundColor('#33FFFFFF');
+                        Column.justifyContent(FlexAlign.Center);
+                        Column.onClick(() => { this.atlasPreview = null; });
+                    }, Column);
+                    {
+                        this.observeComponentCreation2((elmtId, isInitialRender) => {
+                            if (isInitialRender) {
+                                let componentCall = new AppIcon(this, { name: 'close', iconSize: 18, color: '#FFFFFF', sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 887, col: 15 });
+                                ViewPU.create(componentCall);
+                                let paramsLambda = () => {
+                                    return {
+                                        name: 'close',
+                                        iconSize: 18,
+                                        color: '#FFFFFF',
+                                        sw: 2
+                                    };
+                                };
+                                componentCall.paramsGenerator_ = paramsLambda;
+                            }
+                            else {
+                                this.updateStateVarsOfChildByElmtId(elmtId, {
+                                    name: 'close', iconSize: 18, color: '#FFFFFF', sw: 2
+                                });
+                            }
+                        }, { name: "AppIcon" });
+                    }
+                    Column.pop();
+                    Row.pop();
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Scroll.create();
+                        Scroll.width('100%');
+                        Scroll.layoutWeight(1);
+                        Scroll.scrollBar(BarState.Off);
+                    }, Scroll);
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Column.create();
+                        Column.width('100%');
+                        Column.padding(14);
+                    }, Column);
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Image.create(atlasResource(this.atlasPreview!.file));
+                        Image.width('100%');
+                        Image.objectFit(ImageFit.Contain);
+                        Image.borderRadius(10);
+                    }, Image);
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Text.create(this.atlasPreview!.desc);
+                        Text.fontSize(this.fs(12.5));
+                        Text.fontColor('#CCFFFFFF');
+                        Text.margin({ top: 12 });
+                        Text.lineHeight(19);
+                    }, Text);
+                    Text.pop();
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Text.create('来源：人教版地理教材 · ' + this.atlasPreview!.book);
+                        Text.fontSize(this.fs(11));
+                        Text.fontColor('#99FFFFFF');
+                        Text.margin({ top: 8 });
+                    }, Text);
+                    Text.pop();
+                    Column.pop();
+                    Scroll.pop();
+                    Column.pop();
+                });
+            }
             else {
                 this.ifElseBranchUpdateFunction(1, () => {
                 });
@@ -1518,7 +1746,7 @@ class Index extends ViewPU {
         {
             this.observeComponentCreation2((elmtId, isInitialRender) => {
                 if (isInitialRender) {
-                    let componentCall = new AppIcon(this, { name: 'settings', iconSize: 19, color: this.subTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 837, col: 9 });
+                    let componentCall = new AppIcon(this, { name: 'settings', iconSize: 19, color: this.subTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 923, col: 9 });
                     ViewPU.create(componentCall);
                     let paramsLambda = () => {
                         return {
@@ -1556,7 +1784,7 @@ class Index extends ViewPU {
         {
             this.observeComponentCreation2((elmtId, isInitialRender) => {
                 if (isInitialRender) {
-                    let componentCall = new AppIcon(this, { name: 'share', iconSize: 19, color: this.subTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 849, col: 9 });
+                    let componentCall = new AppIcon(this, { name: 'share', iconSize: 19, color: this.subTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 935, col: 9 });
                     ViewPU.create(componentCall);
                     let paramsLambda = () => {
                         return {
@@ -1594,16 +1822,16 @@ class Index extends ViewPU {
                     let componentCall = new AppIcon(this, {
                         name: tab.icon,
                         iconSize: 21,
-                        color: this.currentTab === tab.key && this.selectedTopic === null ? this.primaryColor() : this.faintTextColor(),
+                        color: this.navIconColor(this.currentTab === tab.key && this.selectedTopic === null),
                         sw: 2,
                         filled: tab.icon === 'star' && this.currentTab === tab.key && this.selectedTopic === null
-                    }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 869, col: 7 });
+                    }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 955, col: 7 });
                     ViewPU.create(componentCall);
                     let paramsLambda = () => {
                         return {
                             name: tab.icon,
                             iconSize: 21,
-                            color: this.currentTab === tab.key && this.selectedTopic === null ? this.primaryColor() : this.faintTextColor(),
+                            color: this.navIconColor(this.currentTab === tab.key && this.selectedTopic === null),
                             sw: 2,
                             filled: tab.icon === 'star' && this.currentTab === tab.key && this.selectedTopic === null
                         };
@@ -1614,7 +1842,7 @@ class Index extends ViewPU {
                     this.updateStateVarsOfChildByElmtId(elmtId, {
                         name: tab.icon,
                         iconSize: 21,
-                        color: this.currentTab === tab.key && this.selectedTopic === null ? this.primaryColor() : this.faintTextColor(),
+                        color: this.navIconColor(this.currentTab === tab.key && this.selectedTopic === null),
                         sw: 2,
                         filled: tab.icon === 'star' && this.currentTab === tab.key && this.selectedTopic === null
                     });
@@ -1625,7 +1853,7 @@ class Index extends ViewPU {
             Text.create(tab.label);
             Text.fontSize(this.fs(10.5));
             Text.fontWeight(this.currentTab === tab.key && this.selectedTopic === null ? FontWeight.Medium : FontWeight.Normal);
-            Text.fontColor(this.currentTab === tab.key && this.selectedTopic === null ? this.primaryColor() : this.faintTextColor());
+            Text.fontColor(this.navIconColor(this.currentTab === tab.key && this.selectedTopic === null));
             Text.margin({ top: 3 });
         }, Text);
         Text.pop();
@@ -1732,7 +1960,7 @@ class Index extends ViewPU {
         {
             this.observeComponentCreation2((elmtId, isInitialRender) => {
                 if (isInitialRender) {
-                    let componentCall = new AppIcon(this, { name: icon, iconSize: 16, color: this.primaryColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 945, col: 9 });
+                    let componentCall = new AppIcon(this, { name: icon, iconSize: 16, color: this.primaryColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1031, col: 9 });
                     ViewPU.create(componentCall);
                     let paramsLambda = () => {
                         return {
@@ -1839,7 +2067,7 @@ class Index extends ViewPU {
         }, Text);
         Text.pop();
         this.observeComponentCreation2((elmtId, isInitialRender) => {
-            Text.create('先背维度，再做题 · 15 章核心考点');
+            Text.create(`先背维度，再做题 · ${topics.length} 章核心考点`);
             Text.fontSize(this.fs(12));
             Text.fontColor(this.heroSubTextColor());
             Text.margin({ top: 8 });
@@ -1858,7 +2086,7 @@ class Index extends ViewPU {
         {
             this.observeComponentCreation2((elmtId, isInitialRender) => {
                 if (isInitialRender) {
-                    let componentCall = new AppIcon(this, { name: 'method', iconSize: 28, color: '#FFFFFF', sw: 1.7 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 985, col: 13 });
+                    let componentCall = new AppIcon(this, { name: 'method', iconSize: 28, color: '#FFFFFF', sw: 1.7 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1071, col: 13 });
                     ViewPU.create(componentCall);
                     let paramsLambda = () => {
                         return {
@@ -1893,7 +2121,7 @@ class Index extends ViewPU {
             Row.backgroundColor('#FFFFFF');
             Row.shadow({ radius: 10, color: '#33000000', offsetX: 0, offsetY: 3 });
             Row.alignItems(VerticalAlign.Center);
-            Row.onClick(() => this.handleTab('random'));
+            Row.onClick(() => this.handleTab('method'));
         }, Row);
         this.observeComponentCreation2((elmtId, isInitialRender) => {
             __Common__.create();
@@ -1902,11 +2130,11 @@ class Index extends ViewPU {
         {
             this.observeComponentCreation2((elmtId, isInitialRender) => {
                 if (isInitialRender) {
-                    let componentCall = new AppIcon(this, { name: 'sparkle', iconSize: 15, color: this.primaryColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 997, col: 13 });
+                    let componentCall = new AppIcon(this, { name: 'method', iconSize: 15, color: this.primaryColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1083, col: 13 });
                     ViewPU.create(componentCall);
                     let paramsLambda = () => {
                         return {
-                            name: 'sparkle',
+                            name: 'method',
                             iconSize: 15,
                             color: this.primaryColor(),
                             sw: 2
@@ -1916,14 +2144,14 @@ class Index extends ViewPU {
                 }
                 else {
                     this.updateStateVarsOfChildByElmtId(elmtId, {
-                        name: 'sparkle', iconSize: 15, color: this.primaryColor(), sw: 2
+                        name: 'method', iconSize: 15, color: this.primaryColor(), sw: 2
                     });
                 }
             }, { name: "AppIcon" });
         }
         __Common__.pop();
         this.observeComponentCreation2((elmtId, isInitialRender) => {
-            Text.create('随机抽一题');
+            Text.create('答题方法');
             Text.fontSize(this.fs(13));
             Text.fontWeight(FontWeight.Medium);
             Text.fontColor(this.primaryColor());
@@ -1951,7 +2179,7 @@ class Index extends ViewPU {
             // 搜索框
             Row.height(56);
             // 搜索框
-            Row.padding({ left: 18, right: 14 });
+            Row.padding({ left: 16, right: 12 });
             // 搜索框
             Row.margin({ top: 16 });
             // 搜索框
@@ -1967,13 +2195,13 @@ class Index extends ViewPU {
         }, Row);
         this.observeComponentCreation2((elmtId, isInitialRender) => {
             __Common__.create();
-            __Common__.margin({ left: 2, right: 10 });
+            __Common__.margin({ left: 2, right: 12 });
             __Common__.onClick(() => this.doSearch());
         }, __Common__);
         {
             this.observeComponentCreation2((elmtId, isInitialRender) => {
                 if (isInitialRender) {
-                    let componentCall = new AppIcon(this, { name: 'search', iconSize: 20, color: this.faintTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1025, col: 9 });
+                    let componentCall = new AppIcon(this, { name: 'search', iconSize: 20, color: this.faintTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1111, col: 9 });
                     ViewPU.create(componentCall);
                     let paramsLambda = () => {
                         return {
@@ -2029,7 +2257,7 @@ class Index extends ViewPU {
                     {
                         this.observeComponentCreation2((elmtId, isInitialRender) => {
                             if (isInitialRender) {
-                                let componentCall = new AppIcon(this, { name: 'close', iconSize: 14, color: this.subTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1044, col: 13 });
+                                let componentCall = new AppIcon(this, { name: 'close', iconSize: 14, color: this.subTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1130, col: 13 });
                                 ViewPU.create(componentCall);
                                 let paramsLambda = () => {
                                     return {
@@ -2057,62 +2285,6 @@ class Index extends ViewPU {
             }
         }, If);
         If.pop();
-        this.observeComponentCreation2((elmtId, isInitialRender) => {
-            __Common__.create();
-            __Common__.margin({ right: 14 });
-            __Common__.onClick(() => this.voiceSearch());
-        }, __Common__);
-        {
-            this.observeComponentCreation2((elmtId, isInitialRender) => {
-                if (isInitialRender) {
-                    let componentCall = new AppIcon(this, { name: 'mic', iconSize: 20, color: this.primaryColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1055, col: 9 });
-                    ViewPU.create(componentCall);
-                    let paramsLambda = () => {
-                        return {
-                            name: 'mic',
-                            iconSize: 20,
-                            color: this.primaryColor(),
-                            sw: 2
-                        };
-                    };
-                    componentCall.paramsGenerator_ = paramsLambda;
-                }
-                else {
-                    this.updateStateVarsOfChildByElmtId(elmtId, {
-                        name: 'mic', iconSize: 20, color: this.primaryColor(), sw: 2
-                    });
-                }
-            }, { name: "AppIcon" });
-        }
-        __Common__.pop();
-        this.observeComponentCreation2((elmtId, isInitialRender) => {
-            __Common__.create();
-            __Common__.margin({ right: 2 });
-            __Common__.onClick(() => this.imageSearch());
-        }, __Common__);
-        {
-            this.observeComponentCreation2((elmtId, isInitialRender) => {
-                if (isInitialRender) {
-                    let componentCall = new AppIcon(this, { name: 'camera', iconSize: 20, color: this.subTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1058, col: 9 });
-                    ViewPU.create(componentCall);
-                    let paramsLambda = () => {
-                        return {
-                            name: 'camera',
-                            iconSize: 20,
-                            color: this.subTextColor(),
-                            sw: 2
-                        };
-                    };
-                    componentCall.paramsGenerator_ = paramsLambda;
-                }
-                else {
-                    this.updateStateVarsOfChildByElmtId(elmtId, {
-                        name: 'camera', iconSize: 20, color: this.subTextColor(), sw: 2
-                    });
-                }
-            }, { name: "AppIcon" });
-        }
-        __Common__.pop();
         // 搜索框
         Row.pop();
         this.observeComponentCreation2((elmtId, isInitialRender) => {
@@ -2143,7 +2315,7 @@ class Index extends ViewPU {
                 }, Text);
                 Text.pop();
             };
-            this.forEachUpdateFunction(elmtId, this.quickKeywords, forEachItemGenFunction, (kw: string) => kw, false, false);
+            this.forEachUpdateFunction(elmtId, this.hotKeywords, forEachItemGenFunction, (kw: string) => kw, false, false);
         }, ForEach);
         ForEach.pop();
         // 热门搜索
@@ -2174,7 +2346,7 @@ class Index extends ViewPU {
                                 {
                                     this.observeComponentCreation2((elmtId, isInitialRender) => {
                                         if (isInitialRender) {
-                                            let componentCall = new AppIcon(this, { name: 'search', iconSize: 32, color: this.faintTextColor(), sw: 1.6 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1097, col: 15 });
+                                            let componentCall = new AppIcon(this, { name: 'search', iconSize: 32, color: this.faintTextColor(), sw: 1.6 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1177, col: 15 });
                                             ViewPU.create(componentCall);
                                             let paramsLambda = () => {
                                                 return {
@@ -2241,7 +2413,7 @@ class Index extends ViewPU {
                                 {
                                     this.observeComponentCreation2((elmtId, isInitialRender) => {
                                         if (isInitialRender) {
-                                            let componentCall = new AppIcon(this, { name: 'clock', iconSize: 15, color: this.subTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1112, col: 13 });
+                                            let componentCall = new AppIcon(this, { name: 'clock', iconSize: 15, color: this.subTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1192, col: 13 });
                                             ViewPU.create(componentCall);
                                             let paramsLambda = () => {
                                                 return {
@@ -2357,7 +2529,7 @@ class Index extends ViewPU {
         {
             this.observeComponentCreation2((elmtId, isInitialRender) => {
                 if (isInitialRender) {
-                    let componentCall = new AppIcon(this, { name: 'chevronRight', iconSize: 14, color: this.faintTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1147, col: 7 });
+                    let componentCall = new AppIcon(this, { name: 'chevronRight', iconSize: 14, color: this.faintTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1227, col: 7 });
                     ViewPU.create(componentCall);
                     let paramsLambda = () => {
                         return {
@@ -2428,7 +2600,7 @@ class Index extends ViewPU {
         {
             this.observeComponentCreation2((elmtId, isInitialRender) => {
                 if (isInitialRender) {
-                    let componentCall = new AppIcon(this, { name: 'doc', iconSize: 20, color: this.primaryColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1177, col: 9 });
+                    let componentCall = new AppIcon(this, { name: 'doc', iconSize: 20, color: this.primaryColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1257, col: 9 });
                     ViewPU.create(componentCall);
                     let paramsLambda = () => {
                         return {
@@ -2480,7 +2652,7 @@ class Index extends ViewPU {
         {
             this.observeComponentCreation2((elmtId, isInitialRender) => {
                 if (isInitialRender) {
-                    let componentCall = new AppIcon(this, { name: 'chevronRight', iconSize: 14, color: this.faintTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1193, col: 9 });
+                    let componentCall = new AppIcon(this, { name: 'chevronRight', iconSize: 14, color: this.faintTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1273, col: 9 });
                     ViewPU.create(componentCall);
                     let paramsLambda = () => {
                         return {
@@ -2537,7 +2709,7 @@ class Index extends ViewPU {
         {
             this.observeComponentCreation2((elmtId, isInitialRender) => {
                 if (isInitialRender) {
-                    let componentCall = new AppIcon(this, { name: 'chevronRight', iconSize: 14, color: this.faintTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1219, col: 9 });
+                    let componentCall = new AppIcon(this, { name: 'chevronRight', iconSize: 14, color: this.faintTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1299, col: 9 });
                     ViewPU.create(componentCall);
                     let paramsLambda = () => {
                         return {
@@ -2607,7 +2779,7 @@ class Index extends ViewPU {
         {
             this.observeComponentCreation2((elmtId, isInitialRender) => {
                 if (isInitialRender) {
-                    let componentCall = new AppIcon(this, { name: 'back', iconSize: 19, color: this.subTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1245, col: 11 });
+                    let componentCall = new AppIcon(this, { name: 'back', iconSize: 19, color: this.subTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1325, col: 11 });
                     ViewPU.create(componentCall);
                     let paramsLambda = () => {
                         return {
@@ -2661,7 +2833,7 @@ class Index extends ViewPU {
                         name: 'star', iconSize: 17, sw: 2,
                         filled: this.favDetail,
                         color: this.favDetail ? '#F59E0B' : this.subTextColor()
-                    }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1260, col: 11 });
+                    }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1340, col: 11 });
                     ViewPU.create(componentCall);
                     let paramsLambda = () => {
                         return {
@@ -2936,7 +3108,7 @@ class Index extends ViewPU {
         {
             this.observeComponentCreation2((elmtId, isInitialRender) => {
                 if (isInitialRender) {
-                    let componentCall = new AppIcon(this, { name: 'sparkle', iconSize: 17, color: this.warnColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1354, col: 15 });
+                    let componentCall = new AppIcon(this, { name: 'sparkle', iconSize: 17, color: this.warnColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1434, col: 15 });
                     ViewPU.create(componentCall);
                     let paramsLambda = () => {
                         return {
@@ -2963,54 +3135,6 @@ class Index extends ViewPU {
             Text.fontColor(this.warnColor());
         }, Text);
         Text.pop();
-        this.observeComponentCreation2((elmtId, isInitialRender) => {
-            Blank.create();
-        }, Blank);
-        Blank.pop();
-        this.observeComponentCreation2((elmtId, isInitialRender) => {
-            Row.create();
-            Row.padding({ left: 10, right: 12, top: 6, bottom: 6 });
-            Row.borderRadius(15);
-            Row.backgroundColor(this.mantraPillBg());
-            Row.border({ width: 1, color: this.mantraPillBorder() });
-            Row.alignItems(VerticalAlign.Center);
-            Row.onClick(() => this.showMsg('当前设备暂不支持朗读'));
-        }, Row);
-        this.observeComponentCreation2((elmtId, isInitialRender) => {
-            __Common__.create();
-            __Common__.margin({ right: 4 });
-        }, __Common__);
-        {
-            this.observeComponentCreation2((elmtId, isInitialRender) => {
-                if (isInitialRender) {
-                    let componentCall = new AppIcon(this, { name: 'volume', iconSize: 13, color: this.warnColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1358, col: 17 });
-                    ViewPU.create(componentCall);
-                    let paramsLambda = () => {
-                        return {
-                            name: 'volume',
-                            iconSize: 13,
-                            color: this.warnColor(),
-                            sw: 2
-                        };
-                    };
-                    componentCall.paramsGenerator_ = paramsLambda;
-                }
-                else {
-                    this.updateStateVarsOfChildByElmtId(elmtId, {
-                        name: 'volume', iconSize: 13, color: this.warnColor(), sw: 2
-                    });
-                }
-            }, { name: "AppIcon" });
-        }
-        __Common__.pop();
-        this.observeComponentCreation2((elmtId, isInitialRender) => {
-            Text.create('朗读');
-            Text.fontSize(this.fs(11.5));
-            Text.fontWeight(FontWeight.Medium);
-            Text.fontColor(this.warnColor());
-        }, Text);
-        Text.pop();
-        Row.pop();
         Row.pop();
         this.observeComponentCreation2((elmtId, isInitialRender) => {
             Text.create(topic.mantra);
@@ -3046,7 +3170,7 @@ class Index extends ViewPU {
         {
             this.observeComponentCreation2((elmtId, isInitialRender) => {
                 if (isInitialRender) {
-                    let componentCall = new AppIcon(this, { name: icon, iconSize: 15, color: this.primaryColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1384, col: 9 });
+                    let componentCall = new AppIcon(this, { name: icon, iconSize: 15, color: this.primaryColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1454, col: 9 });
                     ViewPU.create(componentCall);
                     let paramsLambda = () => {
                         return {
@@ -3149,7 +3273,7 @@ class Index extends ViewPU {
                     let componentCall = new AppIcon(this, {
                         name: this.expandedQ === index ? 'chevronUp' : 'chevronDown',
                         iconSize: 15, color: this.expandedQ === index ? this.primaryColor() : this.faintTextColor(), sw: 2
-                    }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1413, col: 11 });
+                    }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1483, col: 11 });
                     ViewPU.create(componentCall);
                     let paramsLambda = () => {
                         return {
@@ -3274,7 +3398,7 @@ class Index extends ViewPU {
         {
             this.observeComponentCreation2((elmtId, isInitialRender) => {
                 if (isInitialRender) {
-                    let componentCall = new AppIcon(this, { name: 'doc', iconSize: 16, color: '#8CB4FF', sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1456, col: 13 });
+                    let componentCall = new AppIcon(this, { name: 'doc', iconSize: 16, color: '#8CB4FF', sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1526, col: 13 });
                     ViewPU.create(componentCall);
                     let paramsLambda = () => {
                         return {
@@ -3368,7 +3492,7 @@ class Index extends ViewPU {
                 {
                     this.observeComponentCreation2((elmtId, isInitialRender) => {
                         if (isInitialRender) {
-                            let componentCall = new AppIcon(this, { name: 'method', iconSize: 17, color: this.primaryColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1478, col: 15 });
+                            let componentCall = new AppIcon(this, { name: 'method', iconSize: 17, color: this.primaryColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1548, col: 15 });
                             ViewPU.create(componentCall);
                             let paramsLambda = () => {
                                 return {
@@ -3456,6 +3580,351 @@ class Index extends ViewPU {
         ForEach.pop();
         Column.pop();
     }
+    // ---------- 全部模板页（按章节分组 + 搜索） ----------
+    AllTopicsView(parent = null) {
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Column.create();
+            Column.width('100%');
+            Column.padding({ left: PAGE_GUTTER, right: PAGE_GUTTER, top: 20, bottom: 24 });
+        }, Column);
+        this.PageHeader.bind(this)('全部模板', `共 ${topics.length} 个答题模板，按章节分类浏览`);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            // 搜索框
+            Row.create();
+            // 搜索框
+            Row.width('100%');
+            // 搜索框
+            Row.height(52);
+            // 搜索框
+            Row.padding({ left: 14, right: 10 });
+            // 搜索框
+            Row.backgroundColor(this.searchBg());
+            // 搜索框
+            Row.borderRadius(this.searchRadius());
+            // 搜索框
+            Row.border({ width: 1, color: this.lineColor() });
+            // 搜索框
+            Row.alignItems(VerticalAlign.Center);
+        }, Row);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            __Common__.create();
+            __Common__.margin({ right: 10 });
+        }, __Common__);
+        {
+            this.observeComponentCreation2((elmtId, isInitialRender) => {
+                if (isInitialRender) {
+                    let componentCall = new AppIcon(this, { name: 'search', iconSize: 18, color: this.faintTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1592, col: 9 });
+                    ViewPU.create(componentCall);
+                    let paramsLambda = () => {
+                        return {
+                            name: 'search',
+                            iconSize: 18,
+                            color: this.faintTextColor(),
+                            sw: 2
+                        };
+                    };
+                    componentCall.paramsGenerator_ = paramsLambda;
+                }
+                else {
+                    this.updateStateVarsOfChildByElmtId(elmtId, {
+                        name: 'search', iconSize: 18, color: this.faintTextColor(), sw: 2
+                    });
+                }
+            }, { name: "AppIcon" });
+        }
+        __Common__.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            TextInput.create({ placeholder: '搜索模板名称 / 章节 / 关键词', text: this.searchQuery });
+            TextInput.placeholderColor(this.faintTextColor());
+            TextInput.fontColor(this.textColor());
+            TextInput.caretColor(this.primaryColor());
+            TextInput.backgroundColor(Color.Transparent);
+            TextInput.layoutWeight(1);
+            TextInput.fontSize(this.fs(14));
+            TextInput.height(44);
+            TextInput.onChange((value: string) => {
+                this.searchQuery = value;
+                this.searchResults = value.trim().length > 0 ? smartSearch(value) : [];
+            });
+            TextInput.onSubmit(() => this.doSearch());
+        }, TextInput);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            If.create();
+            if (this.searchQuery.length > 0) {
+                this.ifElseBranchUpdateFunction(0, () => {
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Column.create();
+                        Column.width(26);
+                        Column.height(26);
+                        Column.borderRadius(13);
+                        Column.backgroundColor(this.theme === 'dark' ? '#33FFFFFF' : '#14000000');
+                        Column.justifyContent(FlexAlign.Center);
+                        Column.onClick(() => { this.searchQuery = ''; this.searchResults = []; });
+                    }, Column);
+                    {
+                        this.observeComponentCreation2((elmtId, isInitialRender) => {
+                            if (isInitialRender) {
+                                let componentCall = new AppIcon(this, { name: 'close', iconSize: 13, color: this.subTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1608, col: 13 });
+                                ViewPU.create(componentCall);
+                                let paramsLambda = () => {
+                                    return {
+                                        name: 'close',
+                                        iconSize: 13,
+                                        color: this.subTextColor(),
+                                        sw: 2
+                                    };
+                                };
+                                componentCall.paramsGenerator_ = paramsLambda;
+                            }
+                            else {
+                                this.updateStateVarsOfChildByElmtId(elmtId, {
+                                    name: 'close', iconSize: 13, color: this.subTextColor(), sw: 2
+                                });
+                            }
+                        }, { name: "AppIcon" });
+                    }
+                    Column.pop();
+                });
+            }
+            else {
+                this.ifElseBranchUpdateFunction(1, () => {
+                });
+            }
+        }, If);
+        If.pop();
+        // 搜索框
+        Row.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            If.create();
+            if (this.searchQuery.trim().length > 0) {
+                this.ifElseBranchUpdateFunction(0, () => {
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        If.create();
+                        // 搜索结果
+                        if (this.searchResults.length === 0) {
+                            this.ifElseBranchUpdateFunction(0, () => {
+                                this.observeComponentCreation2((elmtId, isInitialRender) => {
+                                    Column.create();
+                                    Column.width('100%');
+                                    Column.padding({ top: 40, bottom: 20 });
+                                    Column.alignItems(HorizontalAlign.Center);
+                                }, Column);
+                                this.observeComponentCreation2((elmtId, isInitialRender) => {
+                                    Text.create('未找到相关模板，换个关键词试试');
+                                    Text.fontSize(this.fs(13));
+                                    Text.fontColor(this.subTextColor());
+                                }, Text);
+                                Text.pop();
+                                Column.pop();
+                            });
+                        }
+                        else {
+                            this.ifElseBranchUpdateFunction(1, () => {
+                                this.SectionTitle.bind(this)(`搜索结果（${this.searchResults.length}）`);
+                                this.observeComponentCreation2((elmtId, isInitialRender) => {
+                                    ForEach.create();
+                                    const forEachItemGenFunction = _item => {
+                                        const t = _item;
+                                        this.ResultCard.bind(this)(t);
+                                    };
+                                    this.forEachUpdateFunction(elmtId, this.searchResults, forEachItemGenFunction, (t: Topic) => t.id, false, false);
+                                }, ForEach);
+                                ForEach.pop();
+                            });
+                        }
+                    }, If);
+                    If.pop();
+                });
+            }
+            else {
+                this.ifElseBranchUpdateFunction(1, () => {
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        // 章节筛选 chips
+                        Flex.create({ wrap: FlexWrap.Wrap });
+                        // 章节筛选 chips
+                        Flex.width('100%');
+                    }, Flex);
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        ForEach.create();
+                        const forEachItemGenFunction = _item => {
+                            const g = _item;
+                            this.observeComponentCreation2((elmtId, isInitialRender) => {
+                                Text.create(g.chapter);
+                                Text.fontSize(this.fs(12));
+                                Text.fontColor(this.allGroupFilter === g.chapter ? '#FFFFFF' : this.subTextColor());
+                                Text.backgroundColor(this.allGroupFilter === g.chapter ? this.primaryColor() : this.cardColor());
+                                Text.border({ width: 1, color: this.allGroupFilter === g.chapter ? this.primaryColor() : this.lineColor() });
+                                Text.padding({ left: 12, right: 12, top: 6, bottom: 6 });
+                                Text.borderRadius(15);
+                                Text.margin({ right: 8, top: 10 });
+                                Text.onClick(() => {
+                                    this.allGroupFilter = this.allGroupFilter === g.chapter ? '' : g.chapter;
+                                });
+                            }, Text);
+                            Text.pop();
+                        };
+                        this.forEachUpdateFunction(elmtId, groupTopicsByChapter(), forEachItemGenFunction, (g: TopicGroup) => g.chapter, false, false);
+                    }, ForEach);
+                    ForEach.pop();
+                    // 章节筛选 chips
+                    Flex.pop();
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        // 分组列表
+                        ForEach.create();
+                        const forEachItemGenFunction = _item => {
+                            const g = _item;
+                            this.observeComponentCreation2((elmtId, isInitialRender) => {
+                                If.create();
+                                if (this.allGroupFilter.length === 0 || this.allGroupFilter === g.chapter) {
+                                    this.ifElseBranchUpdateFunction(0, () => {
+                                        this.observeComponentCreation2((elmtId, isInitialRender) => {
+                                            Column.create();
+                                        }, Column);
+                                        this.SectionTitle.bind(this)(`${g.chapter}（${g.items.length}）`);
+                                        this.observeComponentCreation2((elmtId, isInitialRender) => {
+                                            ForEach.create();
+                                            const forEachItemGenFunction = _item => {
+                                                const t = _item;
+                                                this.ResultCard.bind(this)(t);
+                                            };
+                                            this.forEachUpdateFunction(elmtId, g.items, forEachItemGenFunction, (t: Topic) => t.id, false, false);
+                                        }, ForEach);
+                                        ForEach.pop();
+                                        Column.pop();
+                                    });
+                                }
+                                else {
+                                    this.ifElseBranchUpdateFunction(1, () => {
+                                    });
+                                }
+                            }, If);
+                            If.pop();
+                        };
+                        this.forEachUpdateFunction(elmtId, groupTopicsByChapter(), forEachItemGenFunction, (g: TopicGroup) => g.chapter, false, false);
+                    }, ForEach);
+                    // 分组列表
+                    ForEach.pop();
+                });
+            }
+        }, If);
+        If.pop();
+        Column.pop();
+    }
+    // ---------- 图册页 ----------
+    AtlasView(parent = null) {
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Column.create();
+            Column.width('100%');
+            Column.padding({ left: PAGE_GUTTER, right: PAGE_GUTTER, top: 20, bottom: 24 });
+        }, Column);
+        this.PageHeader.bind(this)('地理图册', '人教版教材精选地图 · 点击放大查看（教材原页）');
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            // 分类筛选
+            Flex.create({ wrap: FlexWrap.Wrap });
+            // 分类筛选
+            Flex.width('100%');
+            // 分类筛选
+            Flex.margin({ bottom: 6 });
+        }, Flex);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            ForEach.create();
+            const forEachItemGenFunction = _item => {
+                const cat = _item;
+                this.observeComponentCreation2((elmtId, isInitialRender) => {
+                    Text.create(cat);
+                    Text.fontSize(this.fs(12));
+                    Text.fontColor(this.atlasFilter === cat ? '#FFFFFF' : this.subTextColor());
+                    Text.backgroundColor(this.atlasFilter === cat ? this.primaryColor() : this.cardColor());
+                    Text.border({ width: 1, color: this.atlasFilter === cat ? this.primaryColor() : this.lineColor() });
+                    Text.padding({ left: 13, right: 13, top: 6, bottom: 6 });
+                    Text.borderRadius(15);
+                    Text.margin({ right: 8, top: 2 });
+                    Text.onClick(() => { this.atlasFilter = cat; });
+                }, Text);
+                Text.pop();
+            };
+            this.forEachUpdateFunction(elmtId, ['全部', '地球地图', '天气气候', '世界地理', '中国地理'], forEachItemGenFunction, (cat: string) => cat, false, false);
+        }, ForEach);
+        ForEach.pop();
+        // 分类筛选
+        Flex.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            ForEach.create();
+            const forEachItemGenFunction = _item => {
+                const item = _item;
+                this.observeComponentCreation2((elmtId, isInitialRender) => {
+                    If.create();
+                    if (this.atlasFilter === '全部' || this.atlasFilter === item.category) {
+                        this.ifElseBranchUpdateFunction(0, () => {
+                            this.observeComponentCreation2((elmtId, isInitialRender) => {
+                                Column.create();
+                                Column.width('100%');
+                                Column.padding(10);
+                                Column.margin({ bottom: 12 });
+                                Column.backgroundColor(this.cardColor());
+                                Column.borderRadius(this.cardRadius());
+                                Column.border({ width: 1, color: this.lineColor() });
+                                Column.shadow(this.cardShadow());
+                                Column.onClick(() => { this.atlasPreview = item; });
+                            }, Column);
+                            this.observeComponentCreation2((elmtId, isInitialRender) => {
+                                Image.create(atlasResource(item.file));
+                                Image.width('100%');
+                                Image.height(180);
+                                Image.objectFit(ImageFit.TOP);
+                                Image.borderRadius(this.cardRadius());
+                                Image.backgroundColor(this.grayCard());
+                            }, Image);
+                            this.observeComponentCreation2((elmtId, isInitialRender) => {
+                                Row.create();
+                                Row.width('100%');
+                                Row.margin({ top: 10 });
+                                Row.alignItems(VerticalAlign.Center);
+                            }, Row);
+                            this.observeComponentCreation2((elmtId, isInitialRender) => {
+                                Text.create(item.title);
+                                Text.fontSize(this.fs(14));
+                                Text.fontWeight(FontWeight.Medium);
+                                Text.fontColor(this.textColor());
+                                Text.maxLines(1);
+                                Text.textOverflow({ overflow: TextOverflow.Ellipsis });
+                                Text.layoutWeight(1);
+                            }, Text);
+                            Text.pop();
+                            this.observeComponentCreation2((elmtId, isInitialRender) => {
+                                Text.create(item.book);
+                                Text.fontSize(this.fs(11));
+                                Text.fontColor(this.primaryColor());
+                                Text.backgroundColor(this.accentBg());
+                                Text.padding({ left: 8, right: 8, top: 3, bottom: 3 });
+                                Text.borderRadius(8);
+                            }, Text);
+                            Text.pop();
+                            Row.pop();
+                            this.observeComponentCreation2((elmtId, isInitialRender) => {
+                                Text.create(item.desc);
+                                Text.fontSize(this.fs(11.5));
+                                Text.fontColor(this.faintTextColor());
+                                Text.margin({ top: 5 });
+                                Text.maxLines(1);
+                                Text.textOverflow({ overflow: TextOverflow.Ellipsis });
+                            }, Text);
+                            Text.pop();
+                            Column.pop();
+                        });
+                    }
+                    else {
+                        this.ifElseBranchUpdateFunction(1, () => {
+                        });
+                    }
+                }, If);
+                If.pop();
+            };
+            this.forEachUpdateFunction(elmtId, ATLAS_ITEMS, forEachItemGenFunction, (item: AtlasItem) => item.file, false, false);
+        }, ForEach);
+        ForEach.pop();
+        Column.pop();
+    }
     // ---------- 收藏页 ----------
     FavoritesView(parent = null) {
         this.observeComponentCreation2((elmtId, isInitialRender) => {
@@ -3485,7 +3954,7 @@ class Index extends ViewPU {
                     {
                         this.observeComponentCreation2((elmtId, isInitialRender) => {
                             if (isInitialRender) {
-                                let componentCall = new AppIcon(this, { name: 'star', iconSize: 34, color: this.faintTextColor(), sw: 1.5 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1523, col: 13 });
+                                let componentCall = new AppIcon(this, { name: 'star', iconSize: 34, color: this.faintTextColor(), sw: 1.5 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1720, col: 13 });
                                 ViewPU.create(componentCall);
                                 let paramsLambda = () => {
                                     return {
@@ -3589,7 +4058,7 @@ class Index extends ViewPU {
                             {
                                 this.observeComponentCreation2((elmtId, isInitialRender) => {
                                     if (isInitialRender) {
-                                        let componentCall = new AppIcon(this, { name: 'star', iconSize: 19, color: '#F59E0B', sw: 2, filled: true }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1548, col: 15 });
+                                        let componentCall = new AppIcon(this, { name: 'star', iconSize: 19, color: '#F59E0B', sw: 2, filled: true }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1745, col: 15 });
                                         ViewPU.create(componentCall);
                                         let paramsLambda = () => {
                                             return {
@@ -3613,558 +4082,6 @@ class Index extends ViewPU {
                             Row.pop();
                         };
                         this.forEachUpdateFunction(elmtId, this.favoriteTopics(), forEachItemGenFunction, (t: Topic) => t.id, false, false);
-                    }, ForEach);
-                    ForEach.pop();
-                });
-            }
-        }, If);
-        If.pop();
-        Column.pop();
-    }
-    // ---------- 建议页（发布建议） ----------
-    SuggestView(parent = null) {
-        this.observeComponentCreation2((elmtId, isInitialRender) => {
-            Column.create();
-            Column.width('100%');
-            Column.padding({ left: PAGE_GUTTER, right: PAGE_GUTTER, top: 20, bottom: 24 });
-        }, Column);
-        this.PageHeader.bind(this)('发布建议', '像创作者发布作品一样，把你想说的建议写下来，配图可选');
-        this.observeComponentCreation2((elmtId, isInitialRender) => {
-            // 发布表单
-            Column.create();
-            // 发布表单
-            Column.width('100%');
-            // 发布表单
-            Column.padding(16);
-            // 发布表单
-            Column.backgroundColor(this.cardColor());
-            // 发布表单
-            Column.borderRadius(this.cardRadius());
-            // 发布表单
-            Column.border({ width: 1, color: this.lineColor() });
-            // 发布表单
-            Column.shadow(this.cardShadow());
-        }, Column);
-        this.observeComponentCreation2((elmtId, isInitialRender) => {
-            TextInput.create({ placeholder: '建议标题（必填）', text: this.suggestTitle });
-            TextInput.placeholderColor(this.faintTextColor());
-            TextInput.fontColor(this.textColor());
-            TextInput.caretColor(this.primaryColor());
-            TextInput.fontSize(this.fs(14.5));
-            TextInput.fontWeight(FontWeight.Medium);
-            TextInput.backgroundColor(this.grayCard());
-            TextInput.borderRadius(this.innerRadius());
-            TextInput.padding({ left: 14, right: 14 });
-            TextInput.height(46);
-            TextInput.width('100%');
-            TextInput.onChange((v: string) => { this.suggestTitle = v; });
-        }, TextInput);
-        this.observeComponentCreation2((elmtId, isInitialRender) => {
-            TextArea.create({ placeholder: '详细说说你的建议或想法（必填）', text: this.suggestContent });
-            TextArea.placeholderColor(this.faintTextColor());
-            TextArea.fontColor(this.textColor());
-            TextArea.caretColor(this.primaryColor());
-            TextArea.fontSize(this.fs(13.5));
-            TextArea.backgroundColor(this.grayCard());
-            TextArea.borderRadius(this.innerRadius());
-            TextArea.padding(14);
-            TextArea.width('100%');
-            TextArea.height(96);
-            TextArea.margin({ top: 10 });
-            TextArea.onChange((v: string) => { this.suggestContent = v; });
-        }, TextArea);
-        this.observeComponentCreation2((elmtId, isInitialRender) => {
-            Row.create();
-            Row.width('100%');
-            Row.margin({ top: 14 });
-            Row.alignItems(VerticalAlign.Center);
-        }, Row);
-        this.observeComponentCreation2((elmtId, isInitialRender) => {
-            If.create();
-            if (this.suggestImage.length > 0) {
-                this.ifElseBranchUpdateFunction(0, () => {
-                    this.observeComponentCreation2((elmtId, isInitialRender) => {
-                        Stack.create({ alignContent: Alignment.TopEnd });
-                        Stack.width(96);
-                        Stack.height(68);
-                    }, Stack);
-                    this.observeComponentCreation2((elmtId, isInitialRender) => {
-                        Image.create(this.suggestImage);
-                        Image.width(96);
-                        Image.height(68);
-                        Image.borderRadius(this.innerRadius());
-                        Image.objectFit(ImageFit.Cover);
-                    }, Image);
-                    this.observeComponentCreation2((elmtId, isInitialRender) => {
-                        Column.create();
-                        Column.width(22);
-                        Column.height(22);
-                        Column.borderRadius(11);
-                        Column.backgroundColor('#99000000');
-                        Column.justifyContent(FlexAlign.Center);
-                        Column.margin({ top: 4, right: 4 });
-                        Column.onClick(() => { this.suggestImage = ''; });
-                    }, Column);
-                    {
-                        this.observeComponentCreation2((elmtId, isInitialRender) => {
-                            if (isInitialRender) {
-                                let componentCall = new AppIcon(this, { name: 'close', iconSize: 12, color: '#FFFFFF', sw: 2.4 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1603, col: 17 });
-                                ViewPU.create(componentCall);
-                                let paramsLambda = () => {
-                                    return {
-                                        name: 'close',
-                                        iconSize: 12,
-                                        color: '#FFFFFF',
-                                        sw: 2.4
-                                    };
-                                };
-                                componentCall.paramsGenerator_ = paramsLambda;
-                            }
-                            else {
-                                this.updateStateVarsOfChildByElmtId(elmtId, {
-                                    name: 'close', iconSize: 12, color: '#FFFFFF', sw: 2.4
-                                });
-                            }
-                        }, { name: "AppIcon" });
-                    }
-                    Column.pop();
-                    Stack.pop();
-                });
-            }
-            else {
-                this.ifElseBranchUpdateFunction(1, () => {
-                    this.observeComponentCreation2((elmtId, isInitialRender) => {
-                        Column.create();
-                        Column.width(96);
-                        Column.height(68);
-                        Column.borderRadius(this.innerRadius());
-                        Column.backgroundColor(this.grayCard());
-                        Column.border({ width: 1, style: BorderStyle.Dashed, color: this.faintTextColor() });
-                        Column.justifyContent(FlexAlign.Center);
-                        Column.onClick(() => this.pickImage());
-                    }, Column);
-                    {
-                        this.observeComponentCreation2((elmtId, isInitialRender) => {
-                            if (isInitialRender) {
-                                let componentCall = new AppIcon(this, { name: 'image', iconSize: 22, color: this.faintTextColor(), sw: 1.8 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1612, col: 15 });
-                                ViewPU.create(componentCall);
-                                let paramsLambda = () => {
-                                    return {
-                                        name: 'image',
-                                        iconSize: 22,
-                                        color: this.faintTextColor(),
-                                        sw: 1.8
-                                    };
-                                };
-                                componentCall.paramsGenerator_ = paramsLambda;
-                            }
-                            else {
-                                this.updateStateVarsOfChildByElmtId(elmtId, {
-                                    name: 'image', iconSize: 22, color: this.faintTextColor(), sw: 1.8
-                                });
-                            }
-                        }, { name: "AppIcon" });
-                    }
-                    this.observeComponentCreation2((elmtId, isInitialRender) => {
-                        Text.create('添加配图');
-                        Text.fontSize(this.fs(10.5));
-                        Text.fontColor(this.faintTextColor());
-                        Text.margin({ top: 4 });
-                    }, Text);
-                    Text.pop();
-                    Column.pop();
-                });
-            }
-        }, If);
-        If.pop();
-        this.observeComponentCreation2((elmtId, isInitialRender) => {
-            Blank.create();
-        }, Blank);
-        Blank.pop();
-        this.observeComponentCreation2((elmtId, isInitialRender) => {
-            Row.create();
-            Row.padding({ left: 22, right: 22, top: 11, bottom: 11 });
-            Row.borderRadius(22);
-            Row.backgroundColor(this.primaryColor());
-            Row.shadow(this.buttonShadow());
-            Row.alignItems(VerticalAlign.Center);
-            Row.onClick(() => this.publishSuggestion());
-        }, Row);
-        this.observeComponentCreation2((elmtId, isInitialRender) => {
-            __Common__.create();
-            __Common__.margin({ right: 6 });
-        }, __Common__);
-        {
-            this.observeComponentCreation2((elmtId, isInitialRender) => {
-                if (isInitialRender) {
-                    let componentCall = new AppIcon(this, { name: 'send', iconSize: 14, color: this.primaryTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1625, col: 13 });
-                    ViewPU.create(componentCall);
-                    let paramsLambda = () => {
-                        return {
-                            name: 'send',
-                            iconSize: 14,
-                            color: this.primaryTextColor(),
-                            sw: 2
-                        };
-                    };
-                    componentCall.paramsGenerator_ = paramsLambda;
-                }
-                else {
-                    this.updateStateVarsOfChildByElmtId(elmtId, {
-                        name: 'send', iconSize: 14, color: this.primaryTextColor(), sw: 2
-                    });
-                }
-            }, { name: "AppIcon" });
-        }
-        __Common__.pop();
-        this.observeComponentCreation2((elmtId, isInitialRender) => {
-            Text.create('发布');
-            Text.fontSize(this.fs(14));
-            Text.fontWeight(FontWeight.Medium);
-            Text.fontColor(this.primaryTextColor());
-        }, Text);
-        Text.pop();
-        Row.pop();
-        Row.pop();
-        // 发布表单
-        Column.pop();
-        this.observeComponentCreation2((elmtId, isInitialRender) => {
-            // 我的发布
-            Row.create();
-            // 我的发布
-            Row.width('100%');
-            // 我的发布
-            Row.margin({ top: 24, bottom: 10 });
-            // 我的发布
-            Row.alignItems(VerticalAlign.Center);
-        }, Row);
-        this.observeComponentCreation2((elmtId, isInitialRender) => {
-            __Common__.create();
-            __Common__.margin({ right: 6 });
-        }, __Common__);
-        {
-            this.observeComponentCreation2((elmtId, isInitialRender) => {
-                if (isInitialRender) {
-                    let componentCall = new AppIcon(this, { name: 'list', iconSize: 16, color: this.subTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1644, col: 9 });
-                    ViewPU.create(componentCall);
-                    let paramsLambda = () => {
-                        return {
-                            name: 'list',
-                            iconSize: 16,
-                            color: this.subTextColor(),
-                            sw: 2
-                        };
-                    };
-                    componentCall.paramsGenerator_ = paramsLambda;
-                }
-                else {
-                    this.updateStateVarsOfChildByElmtId(elmtId, {
-                        name: 'list', iconSize: 16, color: this.subTextColor(), sw: 2
-                    });
-                }
-            }, { name: "AppIcon" });
-        }
-        __Common__.pop();
-        this.observeComponentCreation2((elmtId, isInitialRender) => {
-            Text.create('我的发布');
-            Text.fontSize(this.fs(14));
-            Text.fontWeight(FontWeight.Medium);
-            Text.fontColor(this.textColor());
-        }, Text);
-        Text.pop();
-        this.observeComponentCreation2((elmtId, isInitialRender) => {
-            If.create();
-            if (this.lastSyncedAt > 0) {
-                this.ifElseBranchUpdateFunction(0, () => {
-                    this.observeComponentCreation2((elmtId, isInitialRender) => {
-                        Text.create(`${this.hhmm(this.lastSyncedAt)} 更新`);
-                        Text.fontSize(this.fs(11));
-                        Text.fontColor(this.faintTextColor());
-                        Text.margin({ left: 8 });
-                    }, Text);
-                    Text.pop();
-                });
-            }
-            else {
-                this.ifElseBranchUpdateFunction(1, () => {
-                });
-            }
-        }, If);
-        If.pop();
-        this.observeComponentCreation2((elmtId, isInitialRender) => {
-            Blank.create();
-        }, Blank);
-        Blank.pop();
-        this.observeComponentCreation2((elmtId, isInitialRender) => {
-            Column.create();
-            Column.width(32);
-            Column.height(32);
-            Column.borderRadius(16);
-            Column.backgroundColor(this.grayCard());
-            Column.justifyContent(FlexAlign.Center);
-            Column.onClick(() => this.refreshSuggestions());
-        }, Column);
-        {
-            this.observeComponentCreation2((elmtId, isInitialRender) => {
-                if (isInitialRender) {
-                    let componentCall = new AppIcon(this, { name: 'refresh', iconSize: 17, color: this.subTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1651, col: 11 });
-                    ViewPU.create(componentCall);
-                    let paramsLambda = () => {
-                        return {
-                            name: 'refresh',
-                            iconSize: 17,
-                            color: this.subTextColor(),
-                            sw: 2
-                        };
-                    };
-                    componentCall.paramsGenerator_ = paramsLambda;
-                }
-                else {
-                    this.updateStateVarsOfChildByElmtId(elmtId, {
-                        name: 'refresh', iconSize: 17, color: this.subTextColor(), sw: 2
-                    });
-                }
-            }, { name: "AppIcon" });
-        }
-        Column.pop();
-        // 我的发布
-        Row.pop();
-        this.observeComponentCreation2((elmtId, isInitialRender) => {
-            If.create();
-            if (this.suggestions.length === 0) {
-                this.ifElseBranchUpdateFunction(0, () => {
-                    this.observeComponentCreation2((elmtId, isInitialRender) => {
-                        Column.create();
-                        Column.width('100%');
-                        Column.padding({ top: 44, bottom: 24 });
-                        Column.alignItems(HorizontalAlign.Center);
-                    }, Column);
-                    this.observeComponentCreation2((elmtId, isInitialRender) => {
-                        Column.create();
-                        Column.width(84);
-                        Column.height(84);
-                        Column.borderRadius(42);
-                        Column.backgroundColor(this.grayCard());
-                        Column.justifyContent(FlexAlign.Center);
-                    }, Column);
-                    {
-                        this.observeComponentCreation2((elmtId, isInitialRender) => {
-                            if (isInitialRender) {
-                                let componentCall = new AppIcon(this, { name: 'suggest', iconSize: 34, color: this.faintTextColor(), sw: 1.5 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1663, col: 13 });
-                                ViewPU.create(componentCall);
-                                let paramsLambda = () => {
-                                    return {
-                                        name: 'suggest',
-                                        iconSize: 34,
-                                        color: this.faintTextColor(),
-                                        sw: 1.5
-                                    };
-                                };
-                                componentCall.paramsGenerator_ = paramsLambda;
-                            }
-                            else {
-                                this.updateStateVarsOfChildByElmtId(elmtId, {
-                                    name: 'suggest', iconSize: 34, color: this.faintTextColor(), sw: 1.5
-                                });
-                            }
-                        }, { name: "AppIcon" });
-                    }
-                    Column.pop();
-                    this.observeComponentCreation2((elmtId, isInitialRender) => {
-                        Text.create('还没有发布过建议，写一条试试吧');
-                        Text.fontSize(this.fs(13.5));
-                        Text.fontColor(this.subTextColor());
-                        Text.margin({ top: 14 });
-                    }, Text);
-                    Text.pop();
-                    Column.pop();
-                });
-            }
-            else {
-                this.ifElseBranchUpdateFunction(1, () => {
-                    this.observeComponentCreation2((elmtId, isInitialRender) => {
-                        ForEach.create();
-                        const forEachItemGenFunction = _item => {
-                            const s = _item;
-                            this.observeComponentCreation2((elmtId, isInitialRender) => {
-                                Row.create();
-                                Row.width('100%');
-                                Row.padding(12);
-                                Row.margin({ bottom: 10 });
-                                Row.backgroundColor(this.cardColor());
-                                Row.borderRadius(this.cardRadius());
-                                Row.border({ width: 1, color: this.lineColor() });
-                                Row.shadow(this.cardShadow());
-                                Row.alignItems(VerticalAlign.Top);
-                            }, Row);
-                            this.observeComponentCreation2((elmtId, isInitialRender) => {
-                                If.create();
-                                if (s.imageUri.length > 0) {
-                                    this.ifElseBranchUpdateFunction(0, () => {
-                                        this.observeComponentCreation2((elmtId, isInitialRender) => {
-                                            Image.create(s.imageUri);
-                                            Image.width(92);
-                                            Image.height(72);
-                                            Image.borderRadius(this.innerRadius());
-                                            Image.objectFit(ImageFit.Cover);
-                                        }, Image);
-                                    });
-                                }
-                                else {
-                                    this.ifElseBranchUpdateFunction(1, () => {
-                                        this.observeComponentCreation2((elmtId, isInitialRender) => {
-                                            Column.create();
-                                            Column.width(92);
-                                            Column.height(72);
-                                            Column.borderRadius(this.innerRadius());
-                                            Column.backgroundColor(this.grayCard());
-                                            Column.justifyContent(FlexAlign.Center);
-                                        }, Column);
-                                        {
-                                            this.observeComponentCreation2((elmtId, isInitialRender) => {
-                                                if (isInitialRender) {
-                                                    let componentCall = new AppIcon(this, { name: 'doc', iconSize: 26, color: this.faintTextColor(), sw: 1.6 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1677, col: 17 });
-                                                    ViewPU.create(componentCall);
-                                                    let paramsLambda = () => {
-                                                        return {
-                                                            name: 'doc',
-                                                            iconSize: 26,
-                                                            color: this.faintTextColor(),
-                                                            sw: 1.6
-                                                        };
-                                                    };
-                                                    componentCall.paramsGenerator_ = paramsLambda;
-                                                }
-                                                else {
-                                                    this.updateStateVarsOfChildByElmtId(elmtId, {
-                                                        name: 'doc', iconSize: 26, color: this.faintTextColor(), sw: 1.6
-                                                    });
-                                                }
-                                            }, { name: "AppIcon" });
-                                        }
-                                        Column.pop();
-                                    });
-                                }
-                            }, If);
-                            If.pop();
-                            this.observeComponentCreation2((elmtId, isInitialRender) => {
-                                Column.create();
-                                Column.layoutWeight(1);
-                                Column.margin({ left: 12 });
-                                Column.alignItems(HorizontalAlign.Start);
-                            }, Column);
-                            this.observeComponentCreation2((elmtId, isInitialRender) => {
-                                Row.create();
-                                Row.width('100%');
-                                Row.alignItems(VerticalAlign.Center);
-                            }, Row);
-                            this.observeComponentCreation2((elmtId, isInitialRender) => {
-                                Text.create(s.title);
-                                Text.fontSize(this.fs(14.5));
-                                Text.fontWeight(FontWeight.Medium);
-                                Text.fontColor(this.textColor());
-                                Text.maxLines(1);
-                                Text.textOverflow({ overflow: TextOverflow.Ellipsis });
-                                Text.layoutWeight(1);
-                            }, Text);
-                            Text.pop();
-                            this.observeComponentCreation2((elmtId, isInitialRender) => {
-                                Text.create('已发布');
-                                Text.fontSize(this.fs(10));
-                                Text.fontWeight(FontWeight.Medium);
-                                Text.fontColor(this.greenColor());
-                                Text.backgroundColor(this.greenBg());
-                                Text.padding({ left: 8, right: 8, top: 3, bottom: 3 });
-                                Text.borderRadius(9);
-                                Text.margin({ left: 6 });
-                            }, Text);
-                            Text.pop();
-                            Row.pop();
-                            this.observeComponentCreation2((elmtId, isInitialRender) => {
-                                Text.create(s.content);
-                                Text.fontSize(this.fs(12.5));
-                                Text.fontColor(this.subTextColor());
-                                Text.margin({ top: 5 });
-                                Text.maxLines(2);
-                                Text.textOverflow({ overflow: TextOverflow.Ellipsis });
-                                Text.lineHeight(18);
-                            }, Text);
-                            Text.pop();
-                            this.observeComponentCreation2((elmtId, isInitialRender) => {
-                                Row.create();
-                                Row.margin({ top: 7 });
-                                Row.alignItems(VerticalAlign.Center);
-                            }, Row);
-                            this.observeComponentCreation2((elmtId, isInitialRender) => {
-                                __Common__.create();
-                                __Common__.margin({ right: 3 });
-                            }, __Common__);
-                            {
-                                this.observeComponentCreation2((elmtId, isInitialRender) => {
-                                    if (isInitialRender) {
-                                        let componentCall = new AppIcon(this, { name: 'clock', iconSize: 11, color: this.faintTextColor(), sw: 1.8 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1694, col: 17 });
-                                        ViewPU.create(componentCall);
-                                        let paramsLambda = () => {
-                                            return {
-                                                name: 'clock',
-                                                iconSize: 11,
-                                                color: this.faintTextColor(),
-                                                sw: 1.8
-                                            };
-                                        };
-                                        componentCall.paramsGenerator_ = paramsLambda;
-                                    }
-                                    else {
-                                        this.updateStateVarsOfChildByElmtId(elmtId, {
-                                            name: 'clock', iconSize: 11, color: this.faintTextColor(), sw: 1.8
-                                        });
-                                    }
-                                }, { name: "AppIcon" });
-                            }
-                            __Common__.pop();
-                            this.observeComponentCreation2((elmtId, isInitialRender) => {
-                                Text.create(this.timeStr(s.createdAt));
-                                Text.fontSize(this.fs(11));
-                                Text.fontColor(this.faintTextColor());
-                            }, Text);
-                            Text.pop();
-                            Row.pop();
-                            Column.pop();
-                            this.observeComponentCreation2((elmtId, isInitialRender) => {
-                                Column.create();
-                                Column.width(32);
-                                Column.height(32);
-                                Column.borderRadius(16);
-                                Column.justifyContent(FlexAlign.Center);
-                                Column.margin({ left: 4 });
-                                Column.onClick(() => this.deleteSuggestion(s.id));
-                            }, Column);
-                            {
-                                this.observeComponentCreation2((elmtId, isInitialRender) => {
-                                    if (isInitialRender) {
-                                        let componentCall = new AppIcon(this, { name: 'trash', iconSize: 16, color: this.faintTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1701, col: 15 });
-                                        ViewPU.create(componentCall);
-                                        let paramsLambda = () => {
-                                            return {
-                                                name: 'trash',
-                                                iconSize: 16,
-                                                color: this.faintTextColor(),
-                                                sw: 2
-                                            };
-                                        };
-                                        componentCall.paramsGenerator_ = paramsLambda;
-                                    }
-                                    else {
-                                        this.updateStateVarsOfChildByElmtId(elmtId, {
-                                            name: 'trash', iconSize: 16, color: this.faintTextColor(), sw: 2
-                                        });
-                                    }
-                                }, { name: "AppIcon" });
-                            }
-                            Column.pop();
-                            Row.pop();
-                        };
-                        this.forEachUpdateFunction(elmtId, this.suggestions, forEachItemGenFunction, (s: Suggestion) => s.id, false, false);
                     }, ForEach);
                     ForEach.pop();
                 });
@@ -4197,13 +4114,18 @@ class Index extends ViewPU {
                     this.AccountPage.bind(this)();
                 });
             }
-            else if (this.settingsPage === 'data') {
+            else if (this.settingsPage === 'profile') {
                 this.ifElseBranchUpdateFunction(3, () => {
+                    this.ProfilePage.bind(this)();
+                });
+            }
+            else if (this.settingsPage === 'data') {
+                this.ifElseBranchUpdateFunction(4, () => {
                     this.DataPage.bind(this)();
                 });
             }
             else {
-                this.ifElseBranchUpdateFunction(4, () => {
+                this.ifElseBranchUpdateFunction(5, () => {
                     this.AboutPage.bind(this)();
                 });
             }
@@ -4243,7 +4165,7 @@ class Index extends ViewPU {
         {
             this.observeComponentCreation2((elmtId, isInitialRender) => {
                 if (isInitialRender) {
-                    let componentCall = new AppIcon(this, { name: 'back', iconSize: 17, color: this.textColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1754, col: 9 });
+                    let componentCall = new AppIcon(this, { name: 'back', iconSize: 17, color: this.textColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1801, col: 9 });
                     ViewPU.create(componentCall);
                     let paramsLambda = () => {
                         return {
@@ -4319,7 +4241,7 @@ class Index extends ViewPU {
         {
             this.observeComponentCreation2((elmtId, isInitialRender) => {
                 if (isInitialRender) {
-                    let componentCall = new AppIcon(this, { name: icon, iconSize: 17, color: tint, sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1783, col: 9 });
+                    let componentCall = new AppIcon(this, { name: icon, iconSize: 17, color: tint, sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1830, col: 9 });
                     ViewPU.create(componentCall);
                     let paramsLambda = () => {
                         return {
@@ -4357,7 +4279,7 @@ class Index extends ViewPU {
                         Text.fontColor(this.faintTextColor());
                         Text.maxLines(1);
                         Text.textOverflow({ overflow: TextOverflow.Ellipsis });
-                        Text.constraintSize({ maxWidth: 148 });
+                        Text.constraintSize({ maxWidth: 120 });
                         Text.margin({ right: 4 });
                     }, Text);
                     Text.pop();
@@ -4372,7 +4294,7 @@ class Index extends ViewPU {
         {
             this.observeComponentCreation2((elmtId, isInitialRender) => {
                 if (isInitialRender) {
-                    let componentCall = new AppIcon(this, { name: 'chevronRight', iconSize: 15, color: this.faintTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1798, col: 7 });
+                    let componentCall = new AppIcon(this, { name: 'chevronRight', iconSize: 15, color: this.faintTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1845, col: 7 });
                     ViewPU.create(componentCall);
                     let paramsLambda = () => {
                         return {
@@ -4413,7 +4335,7 @@ class Index extends ViewPU {
         {
             this.observeComponentCreation2((elmtId, isInitialRender) => {
                 if (isInitialRender) {
-                    let componentCall = new AppIcon(this, { name: icon, iconSize: 17, color: tint, sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1810, col: 9 });
+                    let componentCall = new AppIcon(this, { name: icon, iconSize: 17, color: tint, sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1857, col: 9 });
                     ViewPU.create(componentCall);
                     let paramsLambda = () => {
                         return {
@@ -4470,7 +4392,7 @@ class Index extends ViewPU {
         {
             this.observeComponentCreation2((elmtId, isInitialRender) => {
                 if (isInitialRender) {
-                    let componentCall = new AppIcon(this, { name: 'chevronRight', iconSize: 15, color: this.faintTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1827, col: 7 });
+                    let componentCall = new AppIcon(this, { name: 'chevronRight', iconSize: 15, color: this.faintTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1874, col: 7 });
                     ViewPU.create(componentCall);
                     let paramsLambda = () => {
                         return {
@@ -4490,6 +4412,45 @@ class Index extends ViewPU {
             }, { name: "AppIcon" });
         }
         Row.pop();
+    }
+    // 统一头像渲染：相册图片或预设色 + 昵称首字
+    AvatarCircle(size: number, avatar: string, name: string, parent = null) {
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            If.create();
+            if (avatar.length > 0 && !avatar.startsWith('preset:')) {
+                this.ifElseBranchUpdateFunction(0, () => {
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Image.create(avatar);
+                        Image.width(size);
+                        Image.height(size);
+                        Image.borderRadius(size / 2);
+                        Image.objectFit(ImageFit.Cover);
+                    }, Image);
+                });
+            }
+            else {
+                this.ifElseBranchUpdateFunction(1, () => {
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Column.create();
+                        Column.width(size);
+                        Column.height(size);
+                        Column.borderRadius(size / 2);
+                        Column.backgroundColor(this.avatarColor(avatar));
+                        Column.border({ width: 1, color: '#4DFFFFFF' });
+                        Column.justifyContent(FlexAlign.Center);
+                    }, Column);
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Text.create(name.length > 0 ? name.substring(0, 1).toUpperCase() : '地');
+                        Text.fontSize(this.fs(size * 0.42));
+                        Text.fontWeight(FontWeight.Bold);
+                        Text.fontColor('#FFFFFF');
+                    }, Text);
+                    Text.pop();
+                    Column.pop();
+                });
+            }
+        }, If);
+        If.pop();
     }
     SettingsRoot(parent = null) {
         this.observeComponentCreation2((elmtId, isInitialRender) => {
@@ -4523,7 +4484,7 @@ class Index extends ViewPU {
         Text.pop();
         Column.pop();
         this.observeComponentCreation2((elmtId, isInitialRender) => {
-            Text.create('v1.2.0');
+            Text.create('v' + APP_VERSION);
             Text.fontSize(this.fs(11));
             Text.fontWeight(FontWeight.Medium);
             Text.fontColor(this.primaryColor());
@@ -4558,57 +4519,7 @@ class Index extends ViewPU {
             Row.width('100%');
             Row.alignItems(VerticalAlign.Center);
         }, Row);
-        this.observeComponentCreation2((elmtId, isInitialRender) => {
-            Column.create();
-            Column.width(52);
-            Column.height(52);
-            Column.borderRadius(26);
-            Column.backgroundColor('#33FFFFFF');
-            Column.border({ width: 1, color: '#4DFFFFFF' });
-            Column.justifyContent(FlexAlign.Center);
-        }, Column);
-        this.observeComponentCreation2((elmtId, isInitialRender) => {
-            If.create();
-            if (this.username.length > 0) {
-                this.ifElseBranchUpdateFunction(0, () => {
-                    this.observeComponentCreation2((elmtId, isInitialRender) => {
-                        Text.create(this.username.substring(0, 1).toUpperCase());
-                        Text.fontSize(this.fs(22));
-                        Text.fontWeight(FontWeight.Bold);
-                        Text.fontColor('#FFFFFF');
-                    }, Text);
-                    Text.pop();
-                });
-            }
-            else {
-                this.ifElseBranchUpdateFunction(1, () => {
-                    {
-                        this.observeComponentCreation2((elmtId, isInitialRender) => {
-                            if (isInitialRender) {
-                                let componentCall = new AppIcon(this, { name: 'user', iconSize: 24, color: '#FFFFFF', sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1861, col: 15 });
-                                ViewPU.create(componentCall);
-                                let paramsLambda = () => {
-                                    return {
-                                        name: 'user',
-                                        iconSize: 24,
-                                        color: '#FFFFFF',
-                                        sw: 2
-                                    };
-                                };
-                                componentCall.paramsGenerator_ = paramsLambda;
-                            }
-                            else {
-                                this.updateStateVarsOfChildByElmtId(elmtId, {
-                                    name: 'user', iconSize: 24, color: '#FFFFFF', sw: 2
-                                });
-                            }
-                        }, { name: "AppIcon" });
-                    }
-                });
-            }
-        }, If);
-        If.pop();
-        Column.pop();
+        this.AvatarCircle.bind(this)(52, this.profileAvatar, this.profileNickname.length > 0 ? this.profileNickname : this.username);
         this.observeComponentCreation2((elmtId, isInitialRender) => {
             Column.create();
             Column.layoutWeight(1);
@@ -4616,7 +4527,8 @@ class Index extends ViewPU {
             Column.alignItems(HorizontalAlign.Start);
         }, Column);
         this.observeComponentCreation2((elmtId, isInitialRender) => {
-            Text.create(this.username.length > 0 ? this.username : '未登录');
+            Text.create(this.username.length > 0
+                ? (this.profileNickname.length > 0 ? this.profileNickname : this.username) : '未登录');
             Text.fontSize(this.fs(17));
             Text.fontWeight(FontWeight.Bold);
             Text.fontColor('#FFFFFF');
@@ -4653,7 +4565,7 @@ class Index extends ViewPU {
         {
             this.observeComponentCreation2((elmtId, isInitialRender) => {
                 if (isInitialRender) {
-                    let componentCall = new AppIcon(this, { name: 'chevronRight', iconSize: 12, color: '#FFFFFF', sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1883, col: 13 });
+                    let componentCall = new AppIcon(this, { name: 'chevronRight', iconSize: 12, color: '#FFFFFF', sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1940, col: 13 });
                     ViewPU.create(componentCall);
                     let paramsLambda = () => {
                         return {
@@ -4726,32 +4638,6 @@ class Index extends ViewPU {
         }, Text);
         Text.pop();
         Column.pop();
-        this.observeComponentCreation2((elmtId, isInitialRender) => {
-            Column.create();
-            Column.width(1);
-            Column.height(24);
-            Column.backgroundColor('#33FFFFFF');
-        }, Column);
-        Column.pop();
-        this.observeComponentCreation2((elmtId, isInitialRender) => {
-            Column.create();
-            Column.layoutWeight(1);
-        }, Column);
-        this.observeComponentCreation2((elmtId, isInitialRender) => {
-            Text.create(`${this.suggestions.length}`);
-            Text.fontSize(this.fs(18));
-            Text.fontWeight(FontWeight.Bold);
-            Text.fontColor('#FFFFFF');
-        }, Text);
-        Text.pop();
-        this.observeComponentCreation2((elmtId, isInitialRender) => {
-            Text.create('建议');
-            Text.fontSize(this.fs(10.5));
-            Text.fontColor(this.heroSubTextColor());
-            Text.margin({ top: 3 });
-        }, Text);
-        Text.pop();
-        Column.pop();
         Row.pop();
         // 账户卡片
         Column.pop();
@@ -4781,6 +4667,8 @@ class Index extends ViewPU {
             Column.clip(true);
             Column.alignItems(HorizontalAlign.Start);
         }, Column);
+        this.SettingsNavRow.bind(this)('user', '个人资料', this.username.length > 0 ? (this.profileNickname.length > 0 ? this.profileNickname : this.username) : '登录后可查看', this.primaryColor(), () => this.goSettingsPage(this.username.length > 0 ? 'profile' : 'account'));
+        this.DividerLine.bind(this)();
         this.SettingsNavRow.bind(this)('palette', '外观主题', this.currentThemeLabel(), this.primaryColor(), () => this.goSettingsPage('appearance'));
         this.DividerLine.bind(this)();
         this.SettingsNavRow.bind(this)('grid', '正文字号', this.fontScaleLabel(), this.primaryColor(), () => this.goSettingsPage('appearance'));
@@ -4803,7 +4691,7 @@ class Index extends ViewPU {
         {
             this.observeComponentCreation2((elmtId, isInitialRender) => {
                 if (isInitialRender) {
-                    let componentCall = new AppIcon(this, { name: this.isDark() ? 'moon' : 'sun', iconSize: 17, color: this.primaryColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1936, col: 13 });
+                    let componentCall = new AppIcon(this, { name: this.isDark() ? 'moon' : 'sun', iconSize: 17, color: this.primaryColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1994, col: 13 });
                     ViewPU.create(componentCall);
                     let paramsLambda = () => {
                         return {
@@ -4874,7 +4762,7 @@ class Index extends ViewPU {
         {
             this.observeComponentCreation2((elmtId, isInitialRender) => {
                 if (isInitialRender) {
-                    let componentCall = new AppIcon(this, { name: 'clock', iconSize: 17, color: this.primaryColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 1965, col: 13 });
+                    let componentCall = new AppIcon(this, { name: 'clock', iconSize: 17, color: this.primaryColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2023, col: 13 });
                     ViewPU.create(componentCall);
                     let paramsLambda = () => {
                         return {
@@ -4949,9 +4837,7 @@ class Index extends ViewPU {
             Column.clip(true);
             Column.alignItems(HorizontalAlign.Start);
         }, Column);
-        this.SettingsNavRow.bind(this)('stats', '数据管理', `${this.favorites.length} 收藏 · ${this.suggestions.length} 建议`, this.primaryColor(), () => this.goSettingsPage('data'));
-        this.DividerLine.bind(this)();
-        this.SettingsActionRow.bind(this)('suggest', '意见反馈', '把使用中的想法告诉我们', this.primaryColor(), () => this.handleTab('suggest'));
+        this.SettingsNavRow.bind(this)('stats', '数据管理', `${this.favorites.length} 收藏 · ${this.recent.length} 条浏览`, this.primaryColor(), () => this.goSettingsPage('data'));
         this.DividerLine.bind(this)();
         this.SettingsActionRow.bind(this)('share', '分享应用', '把地理答题模板推荐给同学', this.primaryColor(), () => this.shareApp());
         Column.pop();
@@ -4981,9 +4867,9 @@ class Index extends ViewPU {
             Column.clip(true);
             Column.alignItems(HorizontalAlign.Start);
         }, Column);
-        this.SettingsNavRow.bind(this)('info', '关于应用', 'v1.2.0', this.primaryColor(), () => this.goSettingsPage('about'));
+        this.SettingsNavRow.bind(this)('info', '关于应用', 'v' + APP_VERSION, this.primaryColor(), () => this.goSettingsPage('about'));
         this.DividerLine.bind(this)();
-        this.SettingsActionRow.bind(this)('refresh', '检查更新', 'v1.2.0 · 已是最新版本', this.primaryColor(), () => this.checkUpdate());
+        this.SettingsActionRow.bind(this)('refresh', '检查更新', 'v' + APP_VERSION + ' · 已是最新版本', this.primaryColor(), () => this.checkUpdate());
         Column.pop();
         this.observeComponentCreation2((elmtId, isInitialRender) => {
             // 恢复默认设置
@@ -5005,7 +4891,7 @@ class Index extends ViewPU {
             // 恢复默认设置
             Row.alignItems(VerticalAlign.Center);
             // 恢复默认设置
-            Row.onClick(() => this.askConfirm('恢复默认设置？', '主题、字号与最近浏览开关将恢复默认，收藏与建议数据不受影响。', 'resetSettings'));
+            Row.onClick(() => this.askConfirm('恢复默认设置？', '主题、字号与最近浏览开关将恢复默认，收藏数据不受影响。', 'resetSettings'));
         }, Row);
         this.observeComponentCreation2((elmtId, isInitialRender) => {
             __Common__.create();
@@ -5014,7 +4900,7 @@ class Index extends ViewPU {
         {
             this.observeComponentCreation2((elmtId, isInitialRender) => {
                 if (isInitialRender) {
-                    let componentCall = new AppIcon(this, { name: 'refresh', iconSize: 16, color: this.dangerColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2038, col: 9 });
+                    let componentCall = new AppIcon(this, { name: 'refresh', iconSize: 16, color: this.dangerColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2093, col: 9 });
                     ViewPU.create(componentCall);
                     let paramsLambda = () => {
                         return {
@@ -5141,7 +5027,7 @@ class Index extends ViewPU {
                                 iconSize: 19,
                                 color: this.theme === opt.key ? this.primaryColor() : this.faintTextColor(),
                                 sw: 2
-                            }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2089, col: 11 });
+                            }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2144, col: 11 });
                             ViewPU.create(componentCall);
                             let paramsLambda = () => {
                                 return {
@@ -5284,23 +5170,7 @@ class Index extends ViewPU {
                         Row.shadow(this.fabShadow());
                         Row.alignItems(VerticalAlign.Center);
                     }, Row);
-                    this.observeComponentCreation2((elmtId, isInitialRender) => {
-                        Column.create();
-                        Column.width(56);
-                        Column.height(56);
-                        Column.borderRadius(28);
-                        Column.backgroundColor('#33FFFFFF');
-                        Column.border({ width: 1, color: '#4DFFFFFF' });
-                        Column.justifyContent(FlexAlign.Center);
-                    }, Column);
-                    this.observeComponentCreation2((elmtId, isInitialRender) => {
-                        Text.create(this.username.substring(0, 1).toUpperCase());
-                        Text.fontSize(this.fs(24));
-                        Text.fontWeight(FontWeight.Bold);
-                        Text.fontColor('#FFFFFF');
-                    }, Text);
-                    Text.pop();
-                    Column.pop();
+                    this.AvatarCircle.bind(this)(56, this.profileAvatar, this.profileNickname.length > 0 ? this.profileNickname : this.username);
                     this.observeComponentCreation2((elmtId, isInitialRender) => {
                         Column.create();
                         Column.layoutWeight(1);
@@ -5308,7 +5178,7 @@ class Index extends ViewPU {
                         Column.alignItems(HorizontalAlign.Start);
                     }, Column);
                     this.observeComponentCreation2((elmtId, isInitialRender) => {
-                        Text.create(this.username);
+                        Text.create(this.profileNickname.length > 0 ? this.profileNickname : this.username);
                         Text.fontSize(this.fs(18));
                         Text.fontWeight(FontWeight.Bold);
                         Text.fontColor('#FFFFFF');
@@ -5317,7 +5187,7 @@ class Index extends ViewPU {
                     }, Text);
                     Text.pop();
                     this.observeComponentCreation2((elmtId, isInitialRender) => {
-                        Text.create(this.accountCreatedAt > 0 ? `注册于 ${this.timeStr(this.accountCreatedAt)}` : '本机账号');
+                        Text.create(this.accountCreatedAt > 0 ? `注册于 ${this.timeStr(this.accountCreatedAt)} · ${this.username}` : '本机账号');
                         Text.fontSize(this.fs(11.5));
                         Text.fontColor(this.heroSubTextColor());
                         Text.margin({ top: 4 });
@@ -5335,7 +5205,7 @@ class Index extends ViewPU {
                     {
                         this.observeComponentCreation2((elmtId, isInitialRender) => {
                             if (isInitialRender) {
-                                let componentCall = new AppIcon(this, { name: 'check', iconSize: 16, color: '#FFFFFF', sw: 2.4 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2184, col: 13 });
+                                let componentCall = new AppIcon(this, { name: 'check', iconSize: 16, color: '#FFFFFF', sw: 2.4 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2234, col: 13 });
                                 ViewPU.create(componentCall);
                                 let paramsLambda = () => {
                                     return {
@@ -5390,7 +5260,7 @@ class Index extends ViewPU {
                     {
                         this.observeComponentCreation2((elmtId, isInitialRender) => {
                             if (isInitialRender) {
-                                let componentCall = new AppIcon(this, { name: 'lock', iconSize: 16, color: this.faintTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2201, col: 13 });
+                                let componentCall = new AppIcon(this, { name: 'lock', iconSize: 16, color: this.faintTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2251, col: 13 });
                                 ViewPU.create(componentCall);
                                 let paramsLambda = () => {
                                     return {
@@ -5441,7 +5311,7 @@ class Index extends ViewPU {
                     {
                         this.observeComponentCreation2((elmtId, isInitialRender) => {
                             if (isInitialRender) {
-                                let componentCall = new AppIcon(this, { name: 'lock', iconSize: 16, color: this.faintTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2214, col: 13 });
+                                let componentCall = new AppIcon(this, { name: 'lock', iconSize: 16, color: this.faintTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2264, col: 13 });
                                 ViewPU.create(componentCall);
                                 let paramsLambda = () => {
                                     return {
@@ -5492,7 +5362,7 @@ class Index extends ViewPU {
                     {
                         this.observeComponentCreation2((elmtId, isInitialRender) => {
                             if (isInitialRender) {
-                                let componentCall = new AppIcon(this, { name: 'check', iconSize: 16, color: this.faintTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2227, col: 13 });
+                                let componentCall = new AppIcon(this, { name: 'check', iconSize: 16, color: this.faintTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2277, col: 13 });
                                 ViewPU.create(componentCall);
                                 let paramsLambda = () => {
                                     return {
@@ -5544,7 +5414,7 @@ class Index extends ViewPU {
                                 {
                                     this.observeComponentCreation2((elmtId, isInitialRender) => {
                                         if (isInitialRender) {
-                                            let componentCall = new AppIcon(this, { name: 'warn', iconSize: 13, color: this.dangerColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2241, col: 15 });
+                                            let componentCall = new AppIcon(this, { name: 'warn', iconSize: 13, color: this.dangerColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2291, col: 15 });
                                             ViewPU.create(componentCall);
                                             let paramsLambda = () => {
                                                 return {
@@ -5619,6 +5489,8 @@ class Index extends ViewPU {
                         Column.clip(true);
                         Column.alignItems(HorizontalAlign.Start);
                     }, Column);
+                    this.SettingsActionRow.bind(this)('user', '个人资料', '昵称、头像、联系方式与偏好设置', this.primaryColor(), () => this.goSettingsPage('profile'));
+                    this.DividerLine.bind(this)();
                     this.SettingsActionRow.bind(this)('logout', '退出登录', '下次可用同一账号重新登录', this.subTextColor(), () => this.askConfirm('退出登录？', '退出后可再次用同一用户名和密码登录。', 'logout'));
                     this.DividerLine.bind(this)();
                     this.SettingsActionRow.bind(this)('trash', '注销账号', '删除本机账号及登录状态，不可恢复', this.dangerColor(), () => this.askConfirm('注销账号？', `将删除账号「${this.username}」，此操作不可恢复。`, 'deleteAccount'));
@@ -5689,7 +5561,7 @@ class Index extends ViewPU {
                     {
                         this.observeComponentCreation2((elmtId, isInitialRender) => {
                             if (isInitialRender) {
-                                let componentCall = new AppIcon(this, { name: 'user', iconSize: 16, color: this.faintTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2301, col: 13 });
+                                let componentCall = new AppIcon(this, { name: 'user', iconSize: 16, color: this.faintTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2354, col: 13 });
                                 ViewPU.create(componentCall);
                                 let paramsLambda = () => {
                                     return {
@@ -5739,7 +5611,7 @@ class Index extends ViewPU {
                     {
                         this.observeComponentCreation2((elmtId, isInitialRender) => {
                             if (isInitialRender) {
-                                let componentCall = new AppIcon(this, { name: 'lock', iconSize: 16, color: this.faintTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2313, col: 13 });
+                                let componentCall = new AppIcon(this, { name: 'lock', iconSize: 16, color: this.faintTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2366, col: 13 });
                                 ViewPU.create(componentCall);
                                 let paramsLambda = () => {
                                     return {
@@ -5794,7 +5666,7 @@ class Index extends ViewPU {
                                 {
                                     this.observeComponentCreation2((elmtId, isInitialRender) => {
                                         if (isInitialRender) {
-                                            let componentCall = new AppIcon(this, { name: 'check', iconSize: 16, color: this.faintTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2327, col: 15 });
+                                            let componentCall = new AppIcon(this, { name: 'check', iconSize: 16, color: this.faintTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2380, col: 15 });
                                             ViewPU.create(componentCall);
                                             let paramsLambda = () => {
                                                 return {
@@ -5854,7 +5726,7 @@ class Index extends ViewPU {
                                 {
                                     this.observeComponentCreation2((elmtId, isInitialRender) => {
                                         if (isInitialRender) {
-                                            let componentCall = new AppIcon(this, { name: 'warn', iconSize: 13, color: this.dangerColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2342, col: 15 });
+                                            let componentCall = new AppIcon(this, { name: 'warn', iconSize: 13, color: this.dangerColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2395, col: 15 });
                                             ViewPU.create(componentCall);
                                             let paramsLambda = () => {
                                                 return {
@@ -5938,7 +5810,7 @@ class Index extends ViewPU {
                     {
                         this.observeComponentCreation2((elmtId, isInitialRender) => {
                             if (isInitialRender) {
-                                let componentCall = new AppIcon(this, { name: 'info', iconSize: 14, color: this.faintTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2374, col: 11 });
+                                let componentCall = new AppIcon(this, { name: 'info', iconSize: 14, color: this.faintTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2427, col: 11 });
                                 ViewPU.create(componentCall);
                                 let paramsLambda = () => {
                                     return {
@@ -5968,6 +5840,539 @@ class Index extends ViewPU {
                     }, Text);
                     Text.pop();
                     Row.pop();
+                });
+            }
+        }, If);
+        If.pop();
+        Column.pop();
+    }
+    // ---------- 设置 · 个人资料 ----------
+    ProfilePage(parent = null) {
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Column.create();
+            Column.width('100%');
+        }, Column);
+        this.SettingsBackHeader.bind(this)('个人资料', '查看并编辑用户信息，保存后自动记住');
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            If.create();
+            if (this.username.length > 0) {
+                this.ifElseBranchUpdateFunction(0, () => {
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Column.create();
+                        Column.width('100%');
+                        Column.padding(16);
+                        Column.backgroundColor(this.cardColor());
+                        Column.borderRadius(this.cardRadius());
+                        Column.border({ width: 1, color: this.lineColor() });
+                        Column.shadow(this.cardShadow());
+                        Column.alignItems(HorizontalAlign.Start);
+                    }, Column);
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Row.create();
+                        Row.width('100%');
+                        Row.alignItems(VerticalAlign.Center);
+                    }, Row);
+                    this.AvatarCircle.bind(this)(64, this.profileAvatar, this.profileNickname);
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Column.create();
+                        Column.layoutWeight(1);
+                        Column.margin({ left: 14 });
+                        Column.alignItems(HorizontalAlign.Start);
+                    }, Column);
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Text.create(this.profileNickname.length > 0 ? this.profileNickname : '未设置昵称');
+                        Text.fontSize(this.fs(16));
+                        Text.fontWeight(FontWeight.Bold);
+                        Text.fontColor(this.textColor());
+                        Text.maxLines(1);
+                        Text.textOverflow({ overflow: TextOverflow.Ellipsis });
+                    }, Text);
+                    Text.pop();
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Text.create(`账号：${this.username}`);
+                        Text.fontSize(this.fs(11.5));
+                        Text.fontColor(this.faintTextColor());
+                        Text.margin({ top: 4 });
+                    }, Text);
+                    Text.pop();
+                    Column.pop();
+                    Row.pop();
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Text.create('选择头像');
+                        Text.fontSize(this.fs(11.5));
+                        Text.fontColor(this.faintTextColor());
+                        Text.width('100%');
+                        Text.margin({ top: 16, bottom: 8 });
+                    }, Text);
+                    Text.pop();
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Row.create();
+                        Row.width('100%');
+                        Row.alignItems(VerticalAlign.Center);
+                    }, Row);
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        ForEach.create();
+                        const forEachItemGenFunction = _item => {
+                            const key = _item;
+                            this.observeComponentCreation2((elmtId, isInitialRender) => {
+                                Column.create();
+                                Column.margin({ right: 10 });
+                                Column.onClick(() => { this.profileAvatar = key; });
+                            }, Column);
+                            this.AvatarCircle.bind(this)(36, key, this.profileNickname);
+                            Column.pop();
+                        };
+                        this.forEachUpdateFunction(elmtId, this.avatarPresets, forEachItemGenFunction, (key: string) => key, false, false);
+                    }, ForEach);
+                    ForEach.pop();
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Column.create();
+                        Column.width(36);
+                        Column.height(36);
+                        Column.borderRadius(18);
+                        Column.backgroundColor(this.accentBg());
+                        Column.justifyContent(FlexAlign.Center);
+                        Column.onClick(() => this.pickAvatar());
+                    }, Column);
+                    {
+                        this.observeComponentCreation2((elmtId, isInitialRender) => {
+                            if (isInitialRender) {
+                                let componentCall = new AppIcon(this, { name: 'image', iconSize: 18, color: this.primaryColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2470, col: 15 });
+                                ViewPU.create(componentCall);
+                                let paramsLambda = () => {
+                                    return {
+                                        name: 'image',
+                                        iconSize: 18,
+                                        color: this.primaryColor(),
+                                        sw: 2
+                                    };
+                                };
+                                componentCall.paramsGenerator_ = paramsLambda;
+                            }
+                            else {
+                                this.updateStateVarsOfChildByElmtId(elmtId, {
+                                    name: 'image', iconSize: 18, color: this.primaryColor(), sw: 2
+                                });
+                            }
+                        }, { name: "AppIcon" });
+                    }
+                    Column.pop();
+                    Row.pop();
+                    Column.pop();
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Text.create('基本信息');
+                        Text.fontSize(this.fs(12));
+                        Text.fontWeight(FontWeight.Medium);
+                        Text.fontColor(this.faintTextColor());
+                        Text.width('100%');
+                        Text.margin({ top: 20, bottom: 8, left: 4 });
+                    }, Text);
+                    Text.pop();
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Column.create();
+                        Column.width('100%');
+                        Column.padding(14);
+                        Column.backgroundColor(this.cardColor());
+                        Column.borderRadius(this.cardRadius());
+                        Column.border({ width: 1, color: this.lineColor() });
+                        Column.shadow(this.cardShadow());
+                        Column.alignItems(HorizontalAlign.Start);
+                    }, Column);
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Row.create();
+                        Row.width('100%');
+                        Row.height(46);
+                        Row.backgroundColor(this.grayCard());
+                        Row.borderRadius(this.innerRadius());
+                        Row.alignItems(VerticalAlign.Center);
+                    }, Row);
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        __Common__.create();
+                        __Common__.margin({ left: 14 });
+                    }, __Common__);
+                    {
+                        this.observeComponentCreation2((elmtId, isInitialRender) => {
+                            if (isInitialRender) {
+                                let componentCall = new AppIcon(this, { name: 'user', iconSize: 16, color: this.faintTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2490, col: 13 });
+                                ViewPU.create(componentCall);
+                                let paramsLambda = () => {
+                                    return {
+                                        name: 'user',
+                                        iconSize: 16,
+                                        color: this.faintTextColor(),
+                                        sw: 2
+                                    };
+                                };
+                                componentCall.paramsGenerator_ = paramsLambda;
+                            }
+                            else {
+                                this.updateStateVarsOfChildByElmtId(elmtId, {
+                                    name: 'user', iconSize: 16, color: this.faintTextColor(), sw: 2
+                                });
+                            }
+                        }, { name: "AppIcon" });
+                    }
+                    __Common__.pop();
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        TextInput.create({ placeholder: '昵称（2-16 位）', text: this.profileNickname });
+                        TextInput.placeholderColor(this.faintTextColor());
+                        TextInput.fontColor(this.textColor());
+                        TextInput.caretColor(this.primaryColor());
+                        TextInput.fontSize(this.fs(14));
+                        TextInput.maxLength(16);
+                        TextInput.backgroundColor(Color.Transparent);
+                        TextInput.layoutWeight(1);
+                        TextInput.height(44);
+                        TextInput.padding({ left: 8, right: 12 });
+                        TextInput.onChange((v: string) => { this.profileNickname = v; });
+                    }, TextInput);
+                    Row.pop();
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Row.create();
+                        Row.width('100%');
+                        Row.height(46);
+                        Row.margin({ top: 10 });
+                        Row.backgroundColor(this.grayCard());
+                        Row.borderRadius(this.innerRadius());
+                        Row.alignItems(VerticalAlign.Center);
+                    }, Row);
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        __Common__.create();
+                        __Common__.margin({ left: 14 });
+                    }, __Common__);
+                    {
+                        this.observeComponentCreation2((elmtId, isInitialRender) => {
+                            if (isInitialRender) {
+                                let componentCall = new AppIcon(this, { name: 'info', iconSize: 16, color: this.faintTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2502, col: 13 });
+                                ViewPU.create(componentCall);
+                                let paramsLambda = () => {
+                                    return {
+                                        name: 'info',
+                                        iconSize: 16,
+                                        color: this.faintTextColor(),
+                                        sw: 2
+                                    };
+                                };
+                                componentCall.paramsGenerator_ = paramsLambda;
+                            }
+                            else {
+                                this.updateStateVarsOfChildByElmtId(elmtId, {
+                                    name: 'info', iconSize: 16, color: this.faintTextColor(), sw: 2
+                                });
+                            }
+                        }, { name: "AppIcon" });
+                    }
+                    __Common__.pop();
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        TextInput.create({ placeholder: '手机号或邮箱', text: this.profileContact });
+                        TextInput.placeholderColor(this.faintTextColor());
+                        TextInput.fontColor(this.textColor());
+                        TextInput.caretColor(this.primaryColor());
+                        TextInput.fontSize(this.fs(14));
+                        TextInput.backgroundColor(Color.Transparent);
+                        TextInput.layoutWeight(1);
+                        TextInput.height(44);
+                        TextInput.padding({ left: 8, right: 12 });
+                        TextInput.onChange((v: string) => { this.profileContact = v; });
+                    }, TextInput);
+                    Row.pop();
+                    Column.pop();
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Text.create('偏好设置');
+                        Text.fontSize(this.fs(12));
+                        Text.fontWeight(FontWeight.Medium);
+                        Text.fontColor(this.faintTextColor());
+                        Text.width('100%');
+                        Text.margin({ top: 20, bottom: 8, left: 4 });
+                    }, Text);
+                    Text.pop();
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Column.create();
+                        Column.width('100%');
+                        Column.backgroundColor(this.cardColor());
+                        Column.borderRadius(this.cardRadius());
+                        Column.border({ width: 1, color: this.lineColor() });
+                        Column.shadow(this.cardShadow());
+                        Column.clip(true);
+                        Column.alignItems(HorizontalAlign.Start);
+                    }, Column);
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Row.create();
+                        Row.width('100%');
+                        Row.padding({ left: 14, right: 14, top: 9, bottom: 9 });
+                        Row.alignItems(VerticalAlign.Center);
+                    }, Row);
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Column.create();
+                        Column.width(34);
+                        Column.height(34);
+                        Column.borderRadius(11);
+                        Column.backgroundColor(this.grayCard());
+                        Column.justifyContent(FlexAlign.Center);
+                        Column.margin({ right: 12 });
+                    }, Column);
+                    {
+                        this.observeComponentCreation2((elmtId, isInitialRender) => {
+                            if (isInitialRender) {
+                                let componentCall = new AppIcon(this, { name: 'sparkle', iconSize: 17, color: this.primaryColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2525, col: 15 });
+                                ViewPU.create(componentCall);
+                                let paramsLambda = () => {
+                                    return {
+                                        name: 'sparkle',
+                                        iconSize: 17,
+                                        color: this.primaryColor(),
+                                        sw: 2
+                                    };
+                                };
+                                componentCall.paramsGenerator_ = paramsLambda;
+                            }
+                            else {
+                                this.updateStateVarsOfChildByElmtId(elmtId, {
+                                    name: 'sparkle', iconSize: 17, color: this.primaryColor(), sw: 2
+                                });
+                            }
+                        }, { name: "AppIcon" });
+                    }
+                    Column.pop();
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Column.create();
+                        Column.layoutWeight(1);
+                        Column.alignItems(HorizontalAlign.Start);
+                    }, Column);
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Text.create('学习提醒');
+                        Text.fontSize(this.fs(14.5));
+                        Text.fontWeight(FontWeight.Medium);
+                        Text.fontColor(this.textColor());
+                    }, Text);
+                    Text.pop();
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Text.create('在首页提示当日复习任务');
+                        Text.fontSize(this.fs(11.5));
+                        Text.fontColor(this.faintTextColor());
+                        Text.margin({ top: 3 });
+                    }, Text);
+                    Text.pop();
+                    Column.pop();
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Toggle.create({ type: ToggleType.Switch, isOn: this.profileStudyReminder });
+                        Toggle.selectedColor(this.primaryColor());
+                        Toggle.switchPointColor('#FFFFFF');
+                        Toggle.onChange((isOn: boolean) => { this.profileStudyReminder = isOn; });
+                    }, Toggle);
+                    Toggle.pop();
+                    Row.pop();
+                    this.DividerLine.bind(this)();
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Row.create();
+                        Row.width('100%');
+                        Row.padding({ left: 14, right: 14, top: 9, bottom: 9 });
+                        Row.alignItems(VerticalAlign.Center);
+                    }, Row);
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Column.create();
+                        Column.width(34);
+                        Column.height(34);
+                        Column.borderRadius(11);
+                        Column.backgroundColor(this.grayCard());
+                        Column.justifyContent(FlexAlign.Center);
+                        Column.margin({ right: 12 });
+                    }, Column);
+                    {
+                        this.observeComponentCreation2((elmtId, isInitialRender) => {
+                            if (isInitialRender) {
+                                let componentCall = new AppIcon(this, { name: 'clock', iconSize: 17, color: this.primaryColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2548, col: 15 });
+                                ViewPU.create(componentCall);
+                                let paramsLambda = () => {
+                                    return {
+                                        name: 'clock',
+                                        iconSize: 17,
+                                        color: this.primaryColor(),
+                                        sw: 2
+                                    };
+                                };
+                                componentCall.paramsGenerator_ = paramsLambda;
+                            }
+                            else {
+                                this.updateStateVarsOfChildByElmtId(elmtId, {
+                                    name: 'clock', iconSize: 17, color: this.primaryColor(), sw: 2
+                                });
+                            }
+                        }, { name: "AppIcon" });
+                    }
+                    Column.pop();
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Column.create();
+                        Column.layoutWeight(1);
+                        Column.alignItems(HorizontalAlign.Start);
+                    }, Column);
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Text.create('自动保存最近浏览');
+                        Text.fontSize(this.fs(14.5));
+                        Text.fontWeight(FontWeight.Medium);
+                        Text.fontColor(this.textColor());
+                    }, Text);
+                    Text.pop();
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Text.create('关闭后不再记录浏览历史');
+                        Text.fontSize(this.fs(11.5));
+                        Text.fontColor(this.faintTextColor());
+                        Text.margin({ top: 3 });
+                    }, Text);
+                    Text.pop();
+                    Column.pop();
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Toggle.create({ type: ToggleType.Switch, isOn: this.profileAutoHistory });
+                        Toggle.selectedColor(this.primaryColor());
+                        Toggle.switchPointColor('#FFFFFF');
+                        Toggle.onChange((isOn: boolean) => { this.profileAutoHistory = isOn; });
+                    }, Toggle);
+                    Toggle.pop();
+                    Row.pop();
+                    Column.pop();
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        If.create();
+                        if (this.profileHint.length > 0) {
+                            this.ifElseBranchUpdateFunction(0, () => {
+                                this.observeComponentCreation2((elmtId, isInitialRender) => {
+                                    Row.create();
+                                    Row.width('100%');
+                                    Row.margin({ top: 12 });
+                                    Row.alignItems(VerticalAlign.Center);
+                                }, Row);
+                                this.observeComponentCreation2((elmtId, isInitialRender) => {
+                                    __Common__.create();
+                                    __Common__.margin({ right: 5 });
+                                }, __Common__);
+                                {
+                                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                                        if (isInitialRender) {
+                                            let componentCall = new AppIcon(this, { name: 'warn', iconSize: 13, color: this.dangerColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2577, col: 13 });
+                                            ViewPU.create(componentCall);
+                                            let paramsLambda = () => {
+                                                return {
+                                                    name: 'warn',
+                                                    iconSize: 13,
+                                                    color: this.dangerColor(),
+                                                    sw: 2
+                                                };
+                                            };
+                                            componentCall.paramsGenerator_ = paramsLambda;
+                                        }
+                                        else {
+                                            this.updateStateVarsOfChildByElmtId(elmtId, {
+                                                name: 'warn', iconSize: 13, color: this.dangerColor(), sw: 2
+                                            });
+                                        }
+                                    }, { name: "AppIcon" });
+                                }
+                                __Common__.pop();
+                                this.observeComponentCreation2((elmtId, isInitialRender) => {
+                                    Text.create(this.profileHint);
+                                    Text.fontSize(this.fs(12));
+                                    Text.fontColor(this.dangerColor());
+                                    Text.layoutWeight(1);
+                                }, Text);
+                                Text.pop();
+                                Row.pop();
+                            });
+                        }
+                        else {
+                            this.ifElseBranchUpdateFunction(1, () => {
+                            });
+                        }
+                    }, If);
+                    If.pop();
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Row.create();
+                        Row.width('100%');
+                        Row.height(48);
+                        Row.margin({ top: 16 });
+                        Row.justifyContent(FlexAlign.Center);
+                        Row.linearGradient(this.primaryGradient());
+                        Row.borderRadius(24);
+                        Row.shadow(this.buttonShadow());
+                        Row.onClick(() => this.submitProfile());
+                    }, Row);
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Text.create('保存资料');
+                        Text.fontSize(this.fs(14.5));
+                        Text.fontWeight(FontWeight.Medium);
+                        Text.fontColor('#FFFFFF');
+                    }, Text);
+                    Text.pop();
+                    Row.pop();
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Text.create('昵称、头像、联系方式与偏好设置均保存在本机 Preferences 中，重启应用后可继续读取。');
+                        Text.fontSize(this.fs(11.5));
+                        Text.fontColor(this.faintTextColor());
+                        Text.lineHeight(18);
+                        Text.width('100%');
+                        Text.margin({ top: 14 });
+                        Text.padding({ left: 4, right: 4 });
+                    }, Text);
+                    Text.pop();
+                });
+            }
+            else {
+                this.ifElseBranchUpdateFunction(1, () => {
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Column.create();
+                        Column.width('100%');
+                        Column.padding({ top: 48, bottom: 32 });
+                        Column.backgroundColor(this.cardColor());
+                        Column.borderRadius(this.cardRadius());
+                        Column.border({ width: 1, color: this.lineColor() });
+                        Column.alignItems(HorizontalAlign.Center);
+                    }, Column);
+                    {
+                        this.observeComponentCreation2((elmtId, isInitialRender) => {
+                            if (isInitialRender) {
+                                let componentCall = new AppIcon(this, { name: 'user', iconSize: 38, color: this.primaryColor(), sw: 1.6 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2598, col: 11 });
+                                ViewPU.create(componentCall);
+                                let paramsLambda = () => {
+                                    return {
+                                        name: 'user',
+                                        iconSize: 38,
+                                        color: this.primaryColor(),
+                                        sw: 1.6
+                                    };
+                                };
+                                componentCall.paramsGenerator_ = paramsLambda;
+                            }
+                            else {
+                                this.updateStateVarsOfChildByElmtId(elmtId, {
+                                    name: 'user', iconSize: 38, color: this.primaryColor(), sw: 1.6
+                                });
+                            }
+                        }, { name: "AppIcon" });
+                    }
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Text.create('登录后查看与编辑个人资料');
+                        Text.fontSize(this.fs(14));
+                        Text.fontColor(this.subTextColor());
+                        Text.margin({ top: 14 });
+                    }, Text);
+                    Text.pop();
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Row.create();
+                        Row.width('70%');
+                        Row.height(44);
+                        Row.margin({ top: 18 });
+                        Row.justifyContent(FlexAlign.Center);
+                        Row.linearGradient(this.primaryGradient());
+                        Row.borderRadius(22);
+                        Row.onClick(() => this.goSettingsPage('account'));
+                    }, Row);
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Text.create('去登录 / 注册');
+                        Text.fontSize(this.fs(14));
+                        Text.fontWeight(FontWeight.Medium);
+                        Text.fontColor('#FFFFFF');
+                    }, Text);
+                    Text.pop();
+                    Row.pop();
+                    Column.pop();
                 });
             }
         }, If);
@@ -6004,7 +6409,7 @@ class Index extends ViewPU {
             Column.width(10);
         }, Column);
         Column.pop();
-        this.StatTile.bind(this)(`${this.suggestions.length}`, '我的建议', 'suggest');
+        this.StatTile.bind(this)(`${methodTopics.length}`, '方法模块', 'method');
         Row.pop();
         this.observeComponentCreation2((elmtId, isInitialRender) => {
             Text.create('清理数据');
@@ -6029,12 +6434,10 @@ class Index extends ViewPU {
         this.DividerLine.bind(this)();
         this.SettingsActionRow.bind(this)('star', '清空全部收藏', `当前 ${this.favorites.length} 个收藏主题`, this.subTextColor(), () => this.askConfirm('清空全部收藏？', `将删除已收藏的 ${this.favorites.length} 个主题，此操作不可恢复。`, 'clearFav'));
         this.DividerLine.bind(this)();
-        this.SettingsActionRow.bind(this)('suggest', '清空我的建议', `当前 ${this.suggestions.length} 条建议`, this.subTextColor(), () => this.askConfirm('清空我的建议？', '将删除本机保存的全部建议内容，此操作不可恢复。', 'clearSuggest'));
-        this.DividerLine.bind(this)();
-        this.SettingsActionRow.bind(this)('trash', '恢复默认设置', '重置主题、字号与最近浏览开关', this.dangerColor(), () => this.askConfirm('恢复默认设置？', '主题、字号与最近浏览开关将恢复默认，收藏与建议数据不受影响。', 'resetSettings'));
+        this.SettingsActionRow.bind(this)('trash', '恢复默认设置', '重置主题、字号与最近浏览开关', this.dangerColor(), () => this.askConfirm('恢复默认设置？', '主题、字号与最近浏览开关将恢复默认，收藏数据不受影响。', 'resetSettings'));
         Column.pop();
         this.observeComponentCreation2((elmtId, isInitialRender) => {
-            Text.create('收藏、最近浏览与建议均保存在本机 Preferences 中，卸载应用后会被系统清除。');
+            Text.create('收藏与最近浏览均保存在本机 Preferences 中，卸载应用后会被系统清除。');
             Text.fontSize(this.fs(11.5));
             Text.fontColor(this.faintTextColor());
             Text.lineHeight(18);
@@ -6067,7 +6470,7 @@ class Index extends ViewPU {
         {
             this.observeComponentCreation2((elmtId, isInitialRender) => {
                 if (isInitialRender) {
-                    let componentCall = new AppIcon(this, { name: icon, iconSize: 16, color: this.primaryColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2439, col: 9 });
+                    let componentCall = new AppIcon(this, { name: icon, iconSize: 16, color: this.primaryColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2668, col: 9 });
                     ViewPU.create(componentCall);
                     let paramsLambda = () => {
                         return {
@@ -6138,7 +6541,7 @@ class Index extends ViewPU {
         {
             this.observeComponentCreation2((elmtId, isInitialRender) => {
                 if (isInitialRender) {
-                    let componentCall = new AppIcon(this, { name: 'method', iconSize: 34, color: '#FFFFFF', sw: 1.8 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2466, col: 13 });
+                    let componentCall = new AppIcon(this, { name: 'method', iconSize: 34, color: '#FFFFFF', sw: 1.8 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2695, col: 13 });
                     ViewPU.create(componentCall);
                     let paramsLambda = () => {
                         return {
@@ -6175,7 +6578,7 @@ class Index extends ViewPU {
         }, Text);
         Text.pop();
         this.observeComponentCreation2((elmtId, isInitialRender) => {
-            Text.create('v1.2.0');
+            Text.create('v' + APP_VERSION);
             Text.fontSize(this.fs(11));
             Text.fontWeight(FontWeight.Medium);
             Text.fontColor(this.primaryColor());
@@ -6186,7 +6589,7 @@ class Index extends ViewPU {
         }, Text);
         Text.pop();
         this.observeComponentCreation2((elmtId, isInitialRender) => {
-            Text.create('覆盖 15 章核心考点，按「维度模型 + 踩分关键词 + 易漏点 + 真题 + 口诀」组织，帮助快速搭建答题框架。');
+            Text.create(`覆盖 ${topics.length} 章核心考点，按「维度模型 + 踩分关键词 + 易漏点 + 真题 + 口诀」组织，帮助快速搭建答题框架。`);
             Text.fontSize(this.fs(12));
             Text.fontColor(this.subTextColor());
             Text.lineHeight(19);
@@ -6234,7 +6637,7 @@ class Index extends ViewPU {
         {
             this.observeComponentCreation2((elmtId, isInitialRender) => {
                 if (isInitialRender) {
-                    let componentCall = new AppIcon(this, { name: 'refresh', iconSize: 17, color: this.primaryColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2496, col: 13 });
+                    let componentCall = new AppIcon(this, { name: 'refresh', iconSize: 17, color: this.primaryColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2725, col: 13 });
                     ViewPU.create(componentCall);
                     let paramsLambda = () => {
                         return {
@@ -6267,9 +6670,9 @@ class Index extends ViewPU {
         }, Text);
         Text.pop();
         this.observeComponentCreation2((elmtId, isInitialRender) => {
-            Text.create(this.updateHint.length > 0 ? this.updateHint : 'v1.2.0 · 已是最新版本');
+            Text.create(this.updateHint.length > 0 ? this.updateHint : 'v' + APP_VERSION + ' · 已是最新版本');
             Text.fontSize(this.fs(11.5));
-            Text.fontColor(this.updateHint === '已是最新版本 v1.2.0' ? this.greenColor() : this.faintTextColor());
+            Text.fontColor(this.updateHint === '已是最新版本 v' + APP_VERSION ? this.greenColor() : this.faintTextColor());
             Text.margin({ top: 3 });
         }, Text);
         Text.pop();
@@ -6291,7 +6694,7 @@ class Index extends ViewPU {
                     {
                         this.observeComponentCreation2((elmtId, isInitialRender) => {
                             if (isInitialRender) {
-                                let componentCall = new AppIcon(this, { name: 'chevronRight', iconSize: 15, color: this.faintTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2512, col: 13 });
+                                let componentCall = new AppIcon(this, { name: 'chevronRight', iconSize: 15, color: this.faintTextColor(), sw: 2 }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2741, col: 13 });
                                 ViewPU.create(componentCall);
                                 let paramsLambda = () => {
                                     return {
@@ -6317,8 +6720,6 @@ class Index extends ViewPU {
         Row.pop();
         this.DividerLine.bind(this)();
         this.SettingsActionRow.bind(this)('share', '分享应用', '把模板推荐给同学', this.primaryColor(), () => this.shareApp());
-        this.DividerLine.bind(this)();
-        this.SettingsActionRow.bind(this)('suggest', '意见反馈', '告诉我们你的想法', this.primaryColor(), () => this.handleTab('suggest'));
         Column.pop();
         this.observeComponentCreation2((elmtId, isInitialRender) => {
             Text.create('协议与说明');
@@ -6339,7 +6740,7 @@ class Index extends ViewPU {
             Column.clip(true);
             Column.alignItems(HorizontalAlign.Start);
         }, Column);
-        this.SettingsActionRow.bind(this)('info', '隐私说明', '数据本地保存，不采集不上传', this.primaryColor(), () => this.askConfirm('隐私说明', '本应用不采集任何个人数据，收藏、最近浏览、建议与账号信息均保存在设备本地，不会上传服务器。卸载应用后数据由系统清除。', 'none'));
+        this.SettingsActionRow.bind(this)('info', '隐私说明', '数据本地保存，不采集不上传', this.primaryColor(), () => this.askConfirm('隐私说明', '本应用不采集任何个人数据，收藏、最近浏览与账号资料均保存在设备本地，不会上传服务器。卸载应用后数据由系统清除。', 'none'));
         this.DividerLine.bind(this)();
         this.SettingsActionRow.bind(this)('doc', '使用说明', '常见问题与使用技巧', this.primaryColor(), () => this.openFaq = this.openFaq === 0 ? -1 : 0);
         Column.pop();
@@ -6397,7 +6798,7 @@ class Index extends ViewPU {
                                 name: this.openFaq === i ? 'chevronUp' : 'chevronDown',
                                 iconSize: 15, sw: 2,
                                 color: this.openFaq === i ? this.primaryColor() : this.faintTextColor()
-                            }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2560, col: 15 });
+                            }, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/Index.ets", line: 2786, col: 15 });
                             ViewPU.create(componentCall);
                             let paramsLambda = () => {
                                 return {

@@ -8,17 +8,26 @@ const KEY_FAVORITES: string = 'favorites';
 const KEY_RECENT: string = 'recent';
 const KEY_THEME: string = 'theme';
 const KEY_SHOW_RECENT: string = 'show_recent';
-const KEY_SUGGESTIONS: string = 'suggestions';
 const KEY_USERNAME: string = 'username';
 const KEY_ACCOUNTS: string = 'accounts';
 const KEY_FONT_SCALE: string = 'font_scale';
 
-export type ThemeMode = 'light' | 'dark' | 'beige' | 'harmony' | 'google';
+export type ThemeMode = 'light' | 'dark' | 'beige' | 'harmony';
+
+export interface UserPreferences {
+  studyReminder: boolean;
+  autoSaveHistory: boolean;
+}
 
 export interface Account {
   username: string;
   passwordHash: string;
   createdAt: number;
+  nickname: string;
+  avatar: string;
+  contact: string;
+  preferences: UserPreferences;
+  updatedAt: number;
 }
 
 export interface AuthResult {
@@ -114,7 +123,11 @@ export async function clearRecent(context: common.Context): Promise<void> {
 // 主题
 export async function loadTheme(context: common.Context): Promise<ThemeMode> {
   const v = await readString(context, KEY_THEME, 'light');
-  if (v === 'dark' || v === 'beige' || v === 'light' || v === 'harmony' || v === 'google') {
+  // 兼容旧版本：已移除的风格值统一回退为浅色，避免残留旧样式
+  if (v === 'google') {
+    return 'light';
+  }
+  if (v === 'dark' || v === 'beige' || v === 'light' || v === 'harmony') {
     return v as ThemeMode;
   }
   return 'light';
@@ -148,48 +161,6 @@ export async function saveFontScale(context: common.Context, scale: number): Pro
   await writeString(context, KEY_FONT_SCALE, `${scale}`);
 }
 
-export interface Suggestion {
-  id: string;
-  title: string;
-  content: string;
-  imageUri: string;
-  createdAt: number;
-}
-
-export async function loadSuggestions(context: common.Context): Promise<Suggestion[]> {
-  const raw = await readString(context, KEY_SUGGESTIONS, '[]');
-  try {
-    const arr: Suggestion[] = JSON.parse(raw) as Suggestion[];
-    return Array.isArray(arr) ? arr : [];
-  } catch (err) {
-    return [];
-  }
-}
-
-export async function addSuggestion(context: common.Context, title: string, content: string, imageUri: string): Promise<void> {
-  const list = await loadSuggestions(context);
-  const item: Suggestion = {
-    id: `sg_${Date.now()}_${Math.floor(Math.random() * 1000000)}`,
-    title: title,
-    content: content,
-    imageUri: imageUri,
-    createdAt: Date.now()
-  };
-  list.unshift(item);
-  await writeString(context, KEY_SUGGESTIONS, JSON.stringify(list.slice(0, 50)));
-}
-
-export async function removeSuggestion(context: common.Context, id: string): Promise<Suggestion[]> {
-  const list = await loadSuggestions(context);
-  const next = list.filter((s: Suggestion) => s.id !== id);
-  await writeString(context, KEY_SUGGESTIONS, JSON.stringify(next));
-  return next;
-}
-
-export async function clearSuggestions(context: common.Context): Promise<void> {
-  await writeString(context, KEY_SUGGESTIONS, '[]');
-}
-
 // 清空全部收藏
 export async function clearFavorites(context: common.Context): Promise<string[]> {
   await writeString(context, KEY_FAVORITES, '[]');
@@ -211,6 +182,35 @@ function hashPassword(raw: string): string {
   return `${h.toString(16)}${h2.toString(16)}`;
 }
 
+function defaultPreferences(): UserPreferences {
+  const p: UserPreferences = {
+    studyReminder: true,
+    autoSaveHistory: true
+  };
+  return p;
+}
+
+// 兼容旧版本账号：缺失的资料字段补全默认值，避免升级后读取失败
+function normalizeAccount(item: Account): Account {
+  const p: UserPreferences = defaultPreferences();
+  const rawPref: UserPreferences = item.preferences;
+  if (rawPref !== undefined && rawPref !== null) {
+    p.studyReminder = typeof rawPref.studyReminder === 'boolean' ? rawPref.studyReminder : true;
+    p.autoSaveHistory = typeof rawPref.autoSaveHistory === 'boolean' ? rawPref.autoSaveHistory : true;
+  }
+  const acc: Account = {
+    username: item.username,
+    passwordHash: item.passwordHash,
+    createdAt: typeof item.createdAt === 'number' ? item.createdAt : 0,
+    nickname: typeof item.nickname === 'string' && item.nickname.length > 0 ? item.nickname : item.username,
+    avatar: typeof item.avatar === 'string' ? item.avatar : '',
+    contact: typeof item.contact === 'string' ? item.contact : '',
+    preferences: p,
+    updatedAt: typeof item.updatedAt === 'number' ? item.updatedAt : 0
+  };
+  return acc;
+}
+
 export async function loadAccounts(context: common.Context): Promise<Account[]> {
   const raw = await readString(context, KEY_ACCOUNTS, '[]');
   try {
@@ -222,11 +222,7 @@ export async function loadAccounts(context: common.Context): Promise<Account[]> 
     for (const item of arr) {
       if (item !== null && item !== undefined &&
         typeof item.username === 'string' && typeof item.passwordHash === 'string') {
-        result.push({
-          username: item.username,
-          passwordHash: item.passwordHash,
-          createdAt: typeof item.createdAt === 'number' ? item.createdAt : 0
-        });
+        result.push(normalizeAccount(item));
       }
     }
     return result;
@@ -268,7 +264,18 @@ export async function registerAccount(context: common.Context, username: string,
   if (findAccount(list, name) !== null) {
     return { ok: false, message: '该用户名已被注册' };
   }
-  list.push({ username: name, passwordHash: hashPassword(password), createdAt: Date.now() });
+  const now: number = Date.now();
+  const account: Account = {
+    username: name,
+    passwordHash: hashPassword(password),
+    createdAt: now,
+    nickname: name,
+    avatar: '',
+    contact: '',
+    preferences: defaultPreferences(),
+    updatedAt: now
+  };
+  list.push(account);
   await saveAccounts(context, list);
   await saveUsername(context, name);
   return { ok: true, message: '注册成功，已自动登录' };
@@ -326,6 +333,28 @@ export async function deleteAccount(context: common.Context, username: string): 
 
 export async function loadAccountInfo(context: common.Context, username: string): Promise<Account | null> {
   return findAccount(await loadAccounts(context), username);
+}
+
+// 保存个人资料：昵称、头像、联系方式与偏好设置随账号一起持久化到本机 Preferences
+export async function saveUserProfile(context: common.Context, username: string, nickname: string,
+  avatar: string, contact: string, preferences: UserPreferences): Promise<AuthResult> {
+  const list = await loadAccounts(context);
+  let found: boolean = false;
+  for (const item of list) {
+    if (item.username === username) {
+      item.nickname = nickname.trim().length > 0 ? nickname.trim() : username;
+      item.avatar = avatar;
+      item.contact = contact.trim();
+      item.preferences = preferences;
+      item.updatedAt = Date.now();
+      found = true;
+    }
+  }
+  if (!found) {
+    return { ok: false, message: '账号不存在，请重新登录' };
+  }
+  await saveAccounts(context, list);
+  return { ok: true, message: '个人资料已保存' };
 }
 
 export async function logout(context: common.Context): Promise<void> {

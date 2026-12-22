@@ -97,6 +97,49 @@ export class AppIcon extends ViewPU {
     set sw(newValue: number) {
         this.__sw.set(newValue);
     }
+    // 统一放大：极小图标至少 15vp，其余在调用尺寸上 +2vp，兼顾清晰度与容器协调
+    private renderSize(): number {
+        return Math.max(15, this.iconSize + 2);
+    }
+    // Path.commands 的坐标按像素绘制，不随组件宽高缩放；按 24x24 基准换算到目标像素，
+    // 否则图标只会占据容器左上角一小块（视觉上始终约 6vp，与 iconSize 无关）。
+    private scaleCommands(src: string, k: number): string {
+        // 按 token 逐段解析：Z 没有参数，不能按「命令 + 参数」固定成对切分，
+        // 否则 Z 后的 M 会被当成参数，导致整条路径失效（如 method 图标消失）。
+        const tokens: string[] = src.match(/[A-Za-z]|-?\d+(?:\.\d+)?/g) || [];
+        let out: string = '';
+        let cmd: string = '';
+        let i: number = 0;
+        while (i < tokens.length) {
+            if (/^[A-Za-z]$/.test(tokens[i])) {
+                cmd = tokens[i];
+                out += cmd + ' ';
+                i++;
+                continue;
+            }
+            const upper: string = cmd.toUpperCase();
+            const group: number = upper === 'A' ? 7 : (upper === 'C' ? 6 : 2);
+            const g: number[] = [];
+            for (let j = 0; j < group && i < tokens.length; j++) {
+                if (/^[A-Za-z]$/.test(tokens[i])) {
+                    break;
+                }
+                g.push(Number(tokens[i]));
+                i++;
+            }
+            if (upper === 'A' && g.length === 7) {
+                // 弧线：rx/ry 与终点缩放，旋转角与两个标志位保持不变
+                out += String(g[0] * k) + ' ' + String(g[1] * k) + ' ' + String(g[2]) + ' ' +
+                    String(g[3]) + ' ' + String(g[4]) + ' ' + String(g[5] * k) + ' ' + String(g[6] * k) + ' ';
+            }
+            else {
+                for (const v of g) {
+                    out += String(v * k) + ' ';
+                }
+            }
+        }
+        return out.trim();
+    }
     // 24x24 viewBox 下的图标路径集合
     private pathOf(n: string): string {
         switch (n) {
@@ -108,8 +151,6 @@ export class AppIcon extends ViewPU {
                 return 'M12 3 L14.9 8.9 L21.5 9.8 L16.7 14.4 L17.9 21 L12 17.8 L6.1 21 L7.3 14.4 L2.5 9.8 L9.1 8.9 Z';
             case 'method':
                 return 'M4 4.5 C7 3.6 9.6 3.6 12 5.1 C14.4 3.6 17 3.6 20 4.5 L20 19.5 C17 18.6 14.4 18.6 12 20.1 C9.6 18.6 7 18.6 4 19.5 Z M12 5.1 L12 20.1';
-            case 'random':
-                return 'M4 4 L20 4 L20 20 L4 20 Z M8.2 8.2 L8.3 8.2 M15.7 8.2 L15.8 8.2 M12 12 L12.1 12 M8.2 15.8 L8.3 15.8 M15.7 15.8 L15.8 15.8';
             case 'settings':
                 return 'M4 7 L20 7 M4 17 L20 17 M9 4.5 L9 9.5 M15 14.5 L15 19.5';
             case 'search':
@@ -172,8 +213,6 @@ export class AppIcon extends ViewPU {
                 return 'M12 3 A9 9 0 1 0 12 21 C13.4 21 14 20.2 14 19.2 C14 18.4 13.4 17.8 13.4 17 C13.4 16 14.2 15.4 15.2 15.4 L17 15.4 A5 5 0 0 0 22 10.4 C22 6.2 17.5 3 12 3 Z M7 10.5 L7.1 10.5 M9.5 7.5 L9.6 7.5 M14 7.5 L14.1 7.5';
             case 'harmony':
                 return 'M12 3 L20 7.5 L20 16.5 L12 21 L4 16.5 L4 7.5 Z M12 9 A3 3 0 1 0 12 15 A3 3 0 1 0 12 9';
-            case 'google':
-                return 'M20.5 12 A8.5 8.5 0 1 1 20.5 12 M12 3.5 L20.5 3.5 M12 12 L20.5 12';
             case 'plus':
                 return 'M12 5 L12 19 M5 12 L19 12';
             case 'logout':
@@ -191,20 +230,19 @@ export class AppIcon extends ViewPU {
     initialRender() {
         this.observeComponentCreation2((elmtId, isInitialRender) => {
             Stack.create();
-            Stack.width(this.iconSize);
-            Stack.height(this.iconSize);
+            Stack.width(this.renderSize());
+            Stack.height(this.renderSize());
         }, Stack);
         this.observeComponentCreation2((elmtId, isInitialRender) => {
             Path.create();
-            Path.commands(this.pathOf(this.name));
-            Path.width(24);
-            Path.height(24);
+            Path.commands(this.scaleCommands(this.pathOf(this.name), vp2px(this.renderSize()) / 24));
+            Path.width(this.renderSize());
+            Path.height(this.renderSize());
             Path.fill(this.filled ? this.color : Color.Transparent);
             Path.stroke(this.color);
             Path.strokeWidth(this.sw);
             Path.strokeLineCap(LineCapStyle.Round);
             Path.strokeLineJoin(LineJoinStyle.Round);
-            Path.scale({ x: this.iconSize / 24, y: this.iconSize / 24 });
         }, Path);
         Stack.pop();
     }

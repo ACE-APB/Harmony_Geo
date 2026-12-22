@@ -1,5 +1,8 @@
 // 广东地理中考主观题答题模板数据（来源：geography_v1.2.0.docx）
-// 15 章核心知识点，按"维度模型 + 踩分关键词 + 易漏点 + 真题 + 口诀"组织。
+// 答题模板主题，按"维度模型 + 踩分关键词 + 易漏点 + 真题 + 口诀"组织；数量以 topics.txt 为准。
+// 数据源：resources/rawfile/topics.txt（应用启动时自动读取并覆盖内置数据）
+import { common } from '@kit.AbilityKit';
+import { util } from '@kit.ArkTS';
 
 export interface Dimension {
   name: string;
@@ -460,8 +463,213 @@ export const topics: Topic[] = [
     mantra: '选址冷电地水看，东需西供互补全；意义分写西部国，时延人才防重建。'
   },
   {
-    id: 'quickref',
+    id: 'earth-map',
     chapter: '第十五章',
+    name: '地球与地图（经纬网·比例尺·等高线）',
+    desc: '用经纬网定位与判方向、算比例尺与范围、读等高线地形图判断地形部位与坡度、按目的选择地图',
+    questions: [
+      '用经纬网确定某点的经纬度位置与所属半球',
+      '判断两点之间的相对方向',
+      '比较比例尺大小与表示范围、内容详略的关系',
+      '读等高线地形图判断山峰、山脊、山谷、鞍部、陡崖',
+      '判断坡的陡缓、河流流向与瀑布可能出现的位置',
+      '根据出行或学习目的选择合适的地图'
+    ],
+    dimensions: [
+      { name: '经纬网定位', content: '经度向东增大为东经(E)、向西增大为西经(W)；纬度向北增大为北纬(N)、向南增大为南纬(S)。写位置要按题目顺序说清经纬度，东西经与南北纬依据度数变化方向判断，不能只看字母。' },
+      { name: '方向判断', content: '一般地图"上北下南、左西右东"；有指向标按箭头指向；经纬网图经线指示南北、纬线指示东西。同一条经线上只比南北，同一条纬线上只比东西，兼顾两点都在另一方向的偏移。' },
+      { name: '比例尺', content: '比例尺＝图上距离／实地距离；分母越大比例尺越小。图幅相同：比例尺越大→表示范围越小→内容越详细；比例尺越小→范围越大→内容越简略。放大倍数指长度，面积倍数是长度倍数的平方。' },
+      { name: '等高线判读', content: '等高线闭合且中间数值高为山峰、中间低为盆地；向低处凸为山脊、向高处凸为山谷；两山顶之间为鞍部；多条等高线重合为陡崖。等高线密集坡陡、稀疏坡缓。河流发育在山谷，流向与等高线凸出方向相反。' },
+      { name: '地图选择', content: '范围小、内容详细用大比例尺（导游图、施工图）；范围大用小比例尺（世界地图）。逛公园找景点用导游图，乘车用交通图，了解国家位置用政区图，看地形起伏用地形图。' }
+    ],
+    keywords: '上北下南左西右东＋指向标＋经线指示南北＋纬线指示东西＋比例尺＝图上距离/实地距离＋分母越大比例尺越小＋范围小内容详＋山脊山谷＋等高线密集坡陡＋河流发育于山谷＋陡崖瀑布',
+    misses: '把东经西经、南纬北纬只凭字母判断而忽略度数变化；比例尺大小与范围、详略关系写反；把山脊与山谷判反（凸高为谷、凸低为脊）；漏"河流流向与等高线凸向相反"；问"范围"却答成"内容"。',
+    realQuestions: [
+      { tag: '典型题 15-1', source: '广东中考地理常见读图题型（整理）', score: '读图题', stem: '给出某区域等高线地形图（等高距 100 米），设问答"图中 A、B 两处分别是什么地形部位""河流①②③哪条画得正确""在甲、乙两处选水库坝址哪处更合适并说明理由"。', points: ['A 处等高线闭合、中间数值高→山峰；B 处多条等高线重合→陡崖', '河流应画在山谷（等高线向高处凸），流向由高到低、与等高线凸向相反', '坝址选峡谷口窄处：坝体短、工程量小，库容大，淹没耕地与村庄少'] }
+    ],
+    mantra: '经纬定位先纬度，方向三法看指北；比例尺大范围小详，等高凸高谷凸低脊；密集坡陡河走谷。'
+  },
+  {
+    id: 'weather-climate',
+    chapter: '第十六章',
+    name: '天气与气候判读（天气符号·气温曲线·降水柱状图·气候类型）',
+    desc: '识别天气符号与卫星云图、读气温曲线与降水柱状图描述气候特征、判读气候类型、分析季风气候对生产生活的影响',
+    questions: [
+      '识别常见天气符号与卫星云图上的天气状况',
+      '读气温曲线和降水柱状图描述某地气候特征',
+      '根据气温与降水特点判断气候类型',
+      '比较两地气候差异并说明原因',
+      '说明季风气候对农业与人们生活的影响'
+    ],
+    dimensions: [
+      { name: '天气符号与云图', content: '识别晴、多云、阴、小雨、中雨、大雨、暴雨、雷阵雨、冰雹、雾、霜冻、沙尘暴、台风等符号；卫星云图上绿色为陆地、蓝色为海洋、白色为云区，云越白越厚降水概率越大。天气是短时间大气状况、多变；气候是多年平均状况、相对稳定。' },
+      { name: '气温曲线', content: '看最高月均温与最低月均温、算气温年较差。北半球一般 7 月最高、1 月最低，南半球相反。月均温>20℃为高温、<0℃为寒冷。气温曲线弯曲方向可判断南北半球。' },
+      { name: '降水柱状图', content: '看年降水总量与各月分配，分全年多雨、夏季多雨、冬季多雨、全年少雨四种类型。与气温曲线配合判断雨热同期与否。' },
+      { name: '气候类型判读', content: '"以温定带、以水定型"：最冷月均温>15℃为热带，0~15℃为亚热带或温带海洋性，<0℃为温带；再看降水季节分配定具体类型（季风、地中海、草原、沙漠、雨林等）。中国东部为季风气候、雨热同期。' },
+      { name: '季风影响', content: '夏季风来自海洋、带来丰沛降水，冬季风来自内陆、寒冷干燥；季风不稳定易导致旱涝灾害。雨热同期利于农作物生长，但降水年际变化大。' }
+    ],
+    keywords: '天气短时间多变＋气候多年平均稳定＋卫星云图白色云区＋气温年较差＋7月高北半球＋以温定带以水定型＋雨热同期＋夏季风来自海洋＋旱涝灾害',
+    misses: '把天气与气候概念混用；描述气候只写气温不写降水；判气候类型不先看最冷月均温；忽略南北半球季节相反；季风题只写好处不写旱涝灾害。',
+    realQuestions: [
+      { tag: '典型题 16-1', source: '广东中考地理常见题型（整理）', score: '读图题', stem: '给出两地气温曲线和降水柱状图，设问"分别描述两地气候特征""判断气候类型""说明雨热同期对农业的有利影响"。', points: ['描述气候＝气温（高低、年较差）＋降水（总量、季节分配）双写', '以温定带、以水定型：先看最冷月均温定温度带，再看降水分配定类型', '雨热同期使作物生长期水热充足，利于水稻等农作物生长'] }
+    ],
+    mantra: '天气短多变气候稳，卫星云图白是云；温定带来水定型，雨热同期利农耕，季风不稳防旱涝。'
+  },
+  {
+    id: 'china-territory',
+    chapter: '第十七章',
+    name: '中国疆域与行政区划（地理位置·领土四至·省级行政区）',
+    desc: '评价我国地理位置的优越性、说出领土四至与疆域特点、识别省级行政区位置简称与行政中心',
+    questions: [
+      '从纬度位置和海陆位置评价我国地理位置的优越性',
+      '说出我国领土的四至点及疆域特点',
+      '识别省级行政区的位置、简称和行政中心',
+      '说明某省级行政区的地理位置特点'
+    ],
+    dimensions: [
+      { name: '纬度位置', content: '我国大部分位于北温带，小部分在热带，没有寒带。纬度适中→气候多样、南北跨纬度广→有利于发展多种农业，光热条件好。' },
+      { name: '海陆位置', content: '位于亚欧大陆东部、太平洋西岸，海陆兼备。东部临海→便于发展海洋事业与对外交往、受夏季风影响降水丰富；西部深入亚欧大陆内部→便于与陆上邻国交往。' },
+      { name: '领土四至', content: '最北在黑龙江漠河以北黑龙江主航道中心线，最南在曾母暗沙，最东在黑龙江与乌苏里江主航道中心线交汇处，最西在新疆帕米尔高原。南北跨纬度近 50 度，东西跨经度 60 多度，东西时间差异大。' },
+      { name: '行政区划', content: '三级行政区划：省、县、乡。34 个省级行政区（23 省、5 自治区、4 直辖市、2 特别行政区）。要记简称与行政中心，如粤—广州、京—北京、沪—上海、台—台北。内海为渤海和琼州海峡。' },
+      { name: '优越性表述', content: '从纬度（气候多样、农业多样）、海陆（海洋事业＋陆上交往）、疆域（资源丰富、市场广阔）三个角度分点作答，每点配一句理由。' }
+    ],
+    keywords: '北温带为主小部分热带＋海陆兼备＋亚欧大陆东部太平洋西岸＋海洋事业＋陆上交往＋漠河曾母暗沙＋帕米尔高原＋34个省级行政区＋粤京沪台＋渤海琼州海峡',
+    misses: '把"没有寒带"写成"有寒带"；优越性只写一句不分层；分不清内海与边缘海；省级行政区简称与行政中心混淆（如把粤的行政中心写成深圳）。',
+    realQuestions: [
+      { tag: '典型题 17-1', source: '广东中考地理常见题型（整理）', score: '综合题', stem: '设问"从纬度和海陆位置两方面评价我国地理位置的优越性""说出既临渤海又临黄海的省级行政区"。', points: ['纬度：大部分北温带、小部分热带，气候多样利于多种农业', '海陆：海陆兼备，东部临海利海洋事业与对外交往，西部深入内陆利陆上交往', '既临渤海又临黄海：辽宁省、山东省'] }
+    ],
+    mantra: '北温为主无寒带，海陆兼备东西通；四至漠河曾母沙，三十四省记简称。'
+  },
+  {
+    id: 'land-resource',
+    chapter: '第十八章',
+    name: '土地资源与耕地保护（土地类型·基本国策·可持续利用）',
+    desc: '说出土地资源类型与分布、分析土地利用中的问题、理解耕地保护国策、提出合理利用措施',
+    questions: [
+      '列举主要土地利用类型及其分布',
+      '分析我国土地资源的基本特点',
+      '说明土地利用中出现的问题及原因',
+      '理解"十分珍惜、合理利用土地和切实保护耕地"基本国策',
+      '提出保护耕地与合理利用土地的措施'
+    ],
+    dimensions: [
+      { name: '土地类型与分布', content: '耕地（东部季风区平原盆地）、林地（东北、西南、东南山区）、草地（西部内陆）、建设用地、难利用土地（西北干旱荒漠、青藏高原）。耕地分旱地（北方）与水田（南方）。' },
+      { name: '资源特点', content: '总量丰富、人均不足；类型齐全、地区分布不均；后备耕地不足；耕地面积减少、质量下降。' },
+      { name: '利用问题', content: '乱占耕地（城市化、建房）、过度开垦导致水土流失和土地荒漠化、草场退化、土地污染。原因：人口增长、不合理利用、片面追求经济利益。' },
+      { name: '基本国策', content: '人多地少，把"十分珍惜、合理利用土地和切实保护耕地"作为基本国策，守住 18 亿亩耕地红线。' },
+      { name: '保护措施', content: '依法管理、控制建设用地占用耕地、占补平衡、退耕还林还草、整治闲置土地、提高土地利用率、划定永久基本农田。' }
+    ],
+    keywords: '人多地少＋人均不足＋类型齐全分布不均＋耕地林地草地＋水田旱地＋乱占耕地＋水土流失土地荒漠化＋18亿亩红线＋基本国策＋占补平衡＋退耕还林还草',
+    misses: '把"总量丰富"等同于"人均丰富"；土地利用问题只写一种；保护只写"节约"不写国策与具体措施；混淆耕地与草地的分布。',
+    realQuestions: [
+      { tag: '典型题 18-1', source: '广东中考地理常见题型（整理）', score: '综合题', stem: '给出某地土地利用变化材料，设问"指出土地利用中出现的问题""说明保护耕地的重要性并提出措施"。', points: ['问题：建设用地占用耕地、过度开垦导致生态破坏', '重要性：人多地少、耕地是粮食安全的基础', '措施：依法管理、占补平衡、提高利用率、退耕还林还草'] }
+    ],
+    mantra: '总量丰富人均少，类型齐全分布偏；乱占过度要治理，珍惜保护是国策，红线十八亿亩。'
+  },
+  {
+    id: 'world-overview',
+    chapter: '第十九章',
+    name: '世界地理概览（大洲大洋·板块构造·世界气候·国家差异）',
+    desc: '识别大洲大洋分布、用板块构造解释地震火山、判读世界气候分布、比较发达国家与发展中国家差异',
+    questions: [
+      '说出七大洲四大洋的分布与分界线',
+      '用板块构造学说解释某地多火山地震的原因',
+      '判读世界主要气候类型的分布',
+      '比较发达国家与发展中国家的差异',
+      '说明国际合作的意义'
+    ],
+    dimensions: [
+      { name: '大洲大洋', content: '七大洲按面积：亚洲、非洲、北美洲、南美洲、南极洲、欧洲、大洋洲；四大洋：太平洋、大西洋、印度洋、北冰洋。亚欧分界线为乌拉尔山—乌拉尔河—大高加索山—土耳其海峡；亚非分界苏伊士运河；南北美分界巴拿马运河。' },
+      { name: '板块构造', content: '全球大致分为六大板块，板块内部比较稳定、交界处比较活跃。板块碰撞挤压形成山脉、张裂形成裂谷或海洋。环太平洋和地中海—喜马拉雅是两大火山地震带，都位于板块交界处。' },
+      { name: '世界气候分布', content: '赤道附近热带雨林气候，回归线附近大陆西岸和内部热带沙漠气候，中纬度大陆西岸温带海洋性或地中海气候，大陆东岸季风气候，两极地区寒带气候。分布受纬度、海陆、地形共同影响。' },
+      { name: '国家差异', content: '发达国家主要分布在北半球北部（欧美日澳新），发展中国家多在南半球和北半球南部，故有"南北对话""南南合作"之分。发达国家工农业发达、人均收入高，发展中国家相对落后。' },
+      { name: '国际合作', content: '资源、技术、人才、信息共享，优势互补，促进共同发展；解决气候、环境、疫情等全球性问题需要国际合作。' }
+    ],
+    keywords: '七大洲四大洋＋乌拉尔山苏伊士巴拿马＋六大板块＋板块交界活跃＋环太平洋火山地震带＋碰撞成山张裂成海＋以温定带水定型＋发达国家北半球北部＋南北对话南南合作＋优势互补',
+    misses: '大洲分界线记混；把板块内部说成活跃；气候分布只写纬度忽略海陆地形；把"南北对话"与"南南合作"的对象搞反；国际合作意义只写经济。',
+    realQuestions: [
+      { tag: '典型题 19-1', source: '广东中考地理常见题型（整理）', score: '综合题', stem: '给出世界某区域板块示意图与气候分布图，设问"说明日本多火山地震的原因""判断地中海沿岸的气候类型及其特征"。', points: ['日本位于亚欧板块与太平洋板块交界处，地壳活跃，多火山地震', '地中海沿岸为地中海气候：夏季炎热干燥、冬季温和多雨'] }
+    ],
+    mantra: '七洲四洋记分界，六大板块交界限；碰撞成山裂成海，气候三因纬海地；南北对话南南合。'
+  },
+  {
+    id: 'settlement-culture',
+    chapter: '第二十章',
+    name: '聚落与地域文化（聚落形成·民居与自然·文化遗产）',
+    desc: '分析聚落形成条件、说明民居与自然环境的关系、比较乡村与城市聚落、理解文化遗产保护意义',
+    questions: [
+      '分析聚落形成与发展的有利条件',
+      '说明某地民居特点与当地自然环境的关系',
+      '比较乡村聚落与城市聚落的差异',
+      '说明保护传统聚落与文化遗产的意义并提出措施'
+    ],
+    dimensions: [
+      { name: '聚落形成条件', content: '地形平坦、土壤肥沃、水源充足、交通便利、自然资源丰富、气候适宜。聚落多分布在河流沿岸、河口三角洲、沿海平原、交通干线沿线。' },
+      { name: '民居与自然环境', content: '北极冰屋（严寒、就地取材）、东南亚高脚屋（湿热、防潮防洪防虫）、西亚厚墙小窗（炎热干燥、隔热防风沙）、我国南方斜顶（降水多利排水）北方平顶（降水少）、黄土高原窑洞（黄土直立性好、冬暖夏凉）、内蒙古蒙古包（便于迁徙）。建筑材料、屋顶坡度、墙体厚度都反映当地气候。' },
+      { name: '乡村与城市', content: '乡村人口少、以农业为主、房屋低矮分散；城市人口多、以非农业为主、高楼林立密集。城市由乡村发展而来。' },
+      { name: '文化遗产保护', content: '传统聚落是文化遗产，承载历史文化信息，具有研究、观赏、教育价值。保护意义在于传承文化、发展旅游；措施为立法保护、修旧如旧、控制游客量、合理开发。' }
+    ],
+    keywords: '地形平坦水源充足交通便利＋沿河沿海分布＋高脚屋湿热＋厚墙小窗炎热干燥＋斜顶利排水＋窑洞冬暖夏凉＋乡村农业城市非农＋文化遗产＋修旧如旧＋合理开发',
+    misses: '聚落形成条件只写地形；民居特点与自然环境不对号（如把斜顶写成干旱区）；保护只写"不让拆"不写合理利用；混淆乡村与城市的产业差异。',
+    realQuestions: [
+      { tag: '典型题 20-1', source: '广东中考地理常见题型（整理）', score: '综合题', stem: '给出东南亚高脚屋与西亚厚墙小窗民居图片，设问"分别说明民居特点与当地气候的关系""说出保护传统民居的措施"。', points: ['高脚屋：气候湿热，架高防潮防洪、通风散热、防虫蛇', '厚墙小窗：炎热干燥、昼夜温差大，厚墙隔热、小窗防风沙', '保护：立法、修缮维护、合理开发旅游、控制游客量'] }
+    ],
+    mantra: '聚落沿河沿海平，水土交资气候宜；民居看天来建造，高脚湿来厚墙干；文化遗产生要护，修旧如旧合理用。'
+  },
+  {
+    id: 'world-regions',
+    chapter: '第二十一章',
+    name: '世界区域地理（东南亚·中东·欧洲西部·非洲·极地）',
+    desc: '分析世界典型区域的位置、气候、资源与经济活动，掌握区域地理分析的通用思路',
+    questions: [
+      '说明东南亚的位置特点与热带经济作物生产条件',
+      '分析中东成为热点地区的原因',
+      '说明欧洲西部发展畜牧业的有利条件',
+      '分析撒哈拉以南非洲的人口、粮食与环境问题',
+      '比较南北极地区的自然环境差异'
+    ],
+    dimensions: [
+      { name: '东南亚', content: '位于亚洲东南部，包括中南半岛和马来群岛，处于"十字路口"（马六甲海峡）。中南半岛山河相间、纵列分布、热带季风气候；马来群岛热带雨林气候。湿热气候利于水稻和热带经济作物（天然橡胶、油棕、椰子、蕉麻）。' },
+      { name: '中东', content: '"三洲五海之地"（亚非欧，阿拉伯海、红海、地中海、黑海、里海），波斯湾沿岸石油丰富、水资源匮乏、宗教文化复杂（伊斯兰教、基督教、犹太教），长期成为热点。石油输出经霍尔木兹海峡。' },
+      { name: '欧洲西部', content: '温带海洋性气候为主，全年温和湿润、利于多汁牧草生长，加上地形平坦、市场广阔、交通发达→乳畜业发达；制造业发达、旅游业繁荣。' },
+      { name: '撒哈拉以南非洲', content: '热带草原气候为主，是黑种人的故乡，"单一商品经济"出口初级农矿产品、进口工业制成品处于不利地位。人口增长快→粮食不足→过度开垦→环境恶化（荒漠化），形成人口、粮食、环境问题。' },
+      { name: '极地地区', content: '南极以陆地为主（冰雪高原、酷寒烈风干燥、降水少称"白色荒漠"），北极以海洋为主。南极科考最佳时间为 11 月至次年 3 月（暖季）。极地是科研宝地，应和平利用、保护生态。' }
+    ],
+    keywords: '十字路口＋马六甲海峡＋山河相间＋热带经济作物＋三洲五海＋波斯湾石油＋霍尔木兹＋水资源匮乏＋温带海洋性＋多汁牧草＋乳畜业＋单一商品经济＋人口粮食环境＋白色荒漠＋暖季科考',
+    misses: '区域定位混淆（把中东说成东南亚）；中东石油输出海峡记错；欧洲西部畜牧业只写气候不写市场交通；撒哈拉以南非洲问题不写成链条；南极科考时间记反。',
+    realQuestions: [
+      { tag: '典型题 21-1', source: '广东中考地理常见题型（整理）', score: '综合题', stem: '给出中东区域图，设问"说明中东地理位置的重要性""分析中东水资源匮乏的原因并提出缓解措施"。', points: ['位置：三洲五海之地，沟通亚非欧、连接印度洋与大西洋，交通与战略位置重要', '水匮乏：热带沙漠气候为主、降水少蒸发强、河流稀少', '措施：海水淡化、节约用水、跨流域调水、发展节水农业'] }
+    ],
+    mantra: '东南十字马六甲，中东三洲五海地；欧西温海牧草旺，非洲单一商品困；南极酷寒白色荒。'
+  },
+  {
+    id: 'map-reading',
+    chapter: '第二十二章',
+    name: '地理图表判读（等值线·统计图·区域图·景观图）',
+    desc: '掌握等值线图、统计图、区域图与景观图的通用判读方法，提高读图析图能力',
+    questions: [
+      '判读等温线、等降水量线等等值线图的分布特征',
+      '读柱状图、折线图、扇形图提取地理信息',
+      '从区域图中定位并分析区域特征',
+      '根据景观图判断所在地的自然环境'
+    ],
+    dimensions: [
+      { name: '等值线通用', content: '读数值（大小与极值）、读疏密（变化快慢）、读弯曲（凸高为低、凸低为高）、读闭合（大于大值、小于小值）。等温线密集温差大、稀疏温差小；弯曲受海陆、地形、洋流影响。' },
+      { name: '等温线特例', content: '陆地等温线向高纬凸说明当地比同纬度偏热（夏季陆地增温或暖流影响），向低纬凸说明偏冷。山地等温线闭合且中间温度低。' },
+      { name: '统计图', content: '柱状图比多少、折线图看变化趋势、扇形图看比例构成。读图先看标题、坐标轴、单位、图例，再描述"总体趋势＋极值＋阶段特征"，注意带数据和单位。' },
+      { name: '区域图', content: '先定位（经纬度、轮廓、典型地物），再按"位置—气候—地形—河流—农业—工业—城市"链条分析：从位置推气候、从气候推农业、从地形推交通与城市。' },
+      { name: '景观图', content: '从植被、民居、服饰、生产活动判断自然带与区域。如椰林海滩→热带沿海，针叶林→中高纬，蒙古包→温带草原，梯田→丘陵山区。' }
+    ],
+    keywords: '读数值＋读疏密＋读弯曲＋凸高为低凸低为高＋闭合大于大小于小＋柱状比多少＋折线看趋势＋扇形看比例＋先看标题图例单位＋位置气候地形河流农业＋景观看植被民居',
+    misses: '等值线弯曲判反（凸高为低、凸低为高）；描述统计图不带数据单位；区域图不先定位就下结论；景观图只看表面不联系气候；漏"总体趋势"只写个例。',
+    realQuestions: [
+      { tag: '典型题 22-1', source: '广东中考地理常见题型（整理）', score: '读图题', stem: '给出某区域等温线分布图，设问"描述等温线分布特征""分析 A 处等温线弯曲的原因"。', points: ['分布特征：数值由低纬向高纬递减、等温线大致与纬线平行、沿海岸或山脉有弯曲', '弯曲原因：A 处向高纬凸，说明气温比同纬度偏高，可能受夏季陆地增温或暖流影响'] }
+    ],
+    mantra: '等值四读数密弯闭，凸高为低凸低高；统计先看题轴例，区域定位气候链；景观植被看民居。'
+  },
+  {
+    id: 'quickref',
+    chapter: '第二十三章',
     name: '考前速记：维度速查表与踩分词库',
     desc: '十三大主题一句话速查、高频踩分动词与词组库、考场 60 秒自检清单',
     questions: ['考场快速回忆各主题维度锁', '调用高频踩分动词与词组', '按 60 秒自检清单检查答案'],
@@ -587,5 +795,236 @@ export function searchTopics(keyword: string): Topic[] {
       result.push(t);
     }
   }
+  return result;
+}
+
+// ===== 从 resources/rawfile/topics.txt 读取模板（用户可直接编辑 txt 增加条目）=====
+// 分隔符约定：◇=列表项，｜=子字段，※=答案点
+function splitFirst(text: string, sep: string): string[] {
+  const pos: number = text.indexOf(sep);
+  if (pos < 0) {
+    return [text, ''];
+  }
+  return [text.substring(0, pos), text.substring(pos + sep.length)];
+}
+
+function parseList(text: string): string[] {
+  if (text.length === 0 || text === '无') {
+    return [];
+  }
+  const out: string[] = [];
+  for (const item of text.split('◇')) {
+    const v: string = item.trim();
+    if (v.length > 0) {
+      out.push(v);
+    }
+  }
+  return out;
+}
+
+function parseDimensions(text: string): Dimension[] {
+  const out: Dimension[] = [];
+  for (const item of parseList(text)) {
+    const kv: string[] = splitFirst(item, '｜');
+    out.push({ name: kv[0].trim(), content: kv[1].trim() });
+  }
+  return out;
+}
+
+function parseRealQuestions(text: string): RealQuestion[] {
+  const out: RealQuestion[] = [];
+  for (const item of parseList(text)) {
+    const parts: string[] = item.split('｜');
+    if (parts.length < 5) {
+      continue;
+    }
+    const points: string[] = [];
+    for (const p of parts[4].split('※')) {
+      const v: string = p.trim();
+      if (v.length > 0) {
+        points.push(v);
+      }
+    }
+    out.push({
+      tag: parts[0].trim(),
+      source: parts[1].trim(),
+      score: parts[2].trim(),
+      stem: parts[3].trim(),
+      points: points
+    });
+  }
+  return out;
+}
+
+// 提交一个条目：只接受 ID 与名称都填完整的条目，跳过写了一半的空壳条目
+function commitTopic(cur: Topic | null, result: Topic[]): void {
+  if (cur === null) {
+    return;
+  }
+  if (cur.id.trim().length === 0 || cur.name.trim().length === 0) {
+    console.warn('[TopicData] skip incomplete topic (missing ID or 名称)');
+    return;
+  }
+  result.push(cur);
+}
+
+/** 解析 topics.txt 文本，返回模板数组；解析不出任何条目时返回空数组 */
+export function parseTopicsText(text: string): Topic[] {
+  const result: Topic[] = [];
+  let cur: Topic | null = null;
+  const lines: string[] = text.split('\n');
+  for (const raw of lines) {
+    const line: string = raw.trim();
+    if (line.length === 0) {
+      continue;
+    }
+    if (line.startsWith('【')) {
+      commitTopic(cur, result);
+      cur = null;
+      // 兼容「模板」与「模版」两种写法，避免用户手写时打错字导致条目丢失
+      if (line.startsWith('【模板 ') || line.startsWith('【模版 ')) {
+        const emptyQuestions: string[] = [];
+        const emptyDimensions: Dimension[] = [];
+        const emptyRealQuestions: RealQuestion[] = [];
+        cur = {
+          id: '', chapter: '', name: '', desc: '',
+          questions: emptyQuestions, dimensions: emptyDimensions,
+          keywords: '', misses: '', realQuestions: emptyRealQuestions, mantra: ''
+        };
+      }
+      // 其它【】段（如占位符样板）跳过，不参与解析
+      continue;
+    }
+    if (cur === null) {
+      continue;
+    }
+    const kv: string[] = splitFirst(line, '：');
+    if (kv[0].length === 0) {
+      continue;
+    }
+    const key: string = kv[0].trim();
+    const val: string = kv[1].trim();
+    switch (key) {
+      case '编号': break;
+      case 'ID': cur.id = val; break;
+      case '章节': cur.chapter = val; break;
+      case '名称': cur.name = val; break;
+      case '描述': cur.desc = val; break;
+      case '设问': cur.questions = parseList(val); break;
+      case '维度': cur.dimensions = parseDimensions(val); break;
+      case '踩分关键词': cur.keywords = val; break;
+      case '易遗漏点': cur.misses = val; break;
+      case '真题': cur.realQuestions = parseRealQuestions(val); break;
+      case '速记口诀': cur.mantra = val; break;
+      case '答题句式模板': cur.templates = parseList(val); break;
+      case '备注': if (val !== '无') { cur.notes = val; } break;
+      default: break;
+    }
+  }
+  commitTopic(cur, result);
+  return result;
+}
+
+/** 应用启动时调用：读取 rawfile/topics.txt 并覆盖内置 topics；失败时保留内置数据 */
+export async function loadTopicsFromRawfile(context: common.UIAbilityContext): Promise<number> {
+  try {
+    const data: Uint8Array = await context.resourceManager.getRawFileContent('topics.txt');
+    const decoder: util.TextDecoder = new util.TextDecoder('utf-8');
+    const text: string = decoder.decode(data);
+    const parsed: Topic[] = parseTopicsText(text);
+    if (parsed.length > 0) {
+      topics.splice(0, topics.length);
+      for (const t of parsed) {
+        topics.push(t);
+      }
+    }
+    console.info('[TopicData] loaded ' + topics.length + ' topics from topics.txt');
+    return topics.length;
+  } catch (err) {
+    console.error('[TopicData] load topics.txt failed, keep built-in data: ' + JSON.stringify(err));
+    return topics.length;
+  }
+}
+
+/** 章节分组：按 chapter 字段把模板归类，保持原有顺序 */
+export interface TopicGroup {
+  chapter: string;
+  items: Topic[];
+}
+
+export function groupTopicsByChapter(): TopicGroup[] {
+  const groups: TopicGroup[] = [];
+  const index: Map<string, number> = new Map<string, number>();
+  for (const t of topics) {
+    const ch: string = t.chapter.length > 0 ? t.chapter : '其他';
+    const pos = index.get(ch);
+    if (pos === undefined) {
+      index.set(ch, groups.length);
+      groups.push({ chapter: ch, items: [t] });
+    } else {
+      groups[pos].items.push(t);
+    }
+  }
+  return groups;
+}
+
+/** 动态热门词：从模板名称/关键词中抽取高频主题字串，替代写死的 6 个词 */
+export function buildHotKeywords(): string[] {
+  const seeds: string[] = [
+    '水资源', '自然灾害', '气候', '农业', '人口', '交通', '地形', '生态',
+    '区域发展', '能源', '海洋', '河流', '土地', '城市', '工业', '地图'
+  ];
+  const hot: string[] = [];
+  for (const seed of seeds) {
+    for (const t of topics) {
+      const hay: string = t.name + t.keywords + t.desc;
+      if (hay.includes(seed)) {
+        hot.push(seed);
+        break;
+      }
+    }
+    if (hot.length >= 12) break;
+  }
+  return hot.length > 0 ? hot : seeds.slice(0, 6);
+}
+
+interface ScoredTopic {
+  topic: Topic;
+  score: number;
+}
+
+/** 智能搜索：分词后任一词命中即返回，并按命中词数排序（比单关键词匹配更容错） */
+export function smartSearch(query: string): Topic[] {
+  const q = query.trim().toLowerCase();
+  if (q.length === 0) return [];
+  // 拆分为词：支持空格、逗号、顿号等分隔
+  const separators: string[] = [' ', ',', '，', '、'];
+  let words: string[] = [q];
+  for (const sep of separators) {
+    const next: string[] = [];
+    for (const w of words) {
+      for (const part of w.split(sep)) {
+        if (part.length > 0) next.push(part);
+      }
+    }
+    words = next;
+  }
+  if (words.length === 0) return [];
+  const scored: ScoredTopic[] = [];
+  for (const t of topics) {
+    const hay: string = (t.name + ' ' + t.chapter + ' ' + t.desc + ' ' + t.keywords + ' ' +
+      t.questions.join(' ') + ' ' + t.mantra).toLowerCase();
+    let score = 0;
+    for (const w of words) {
+      if (hay.includes(w)) score += 1;
+    }
+    if (score > 0) {
+      const item: ScoredTopic = { topic: t, score: score };
+      scored.push(item);
+    }
+  }
+  scored.sort((a: ScoredTopic, b: ScoredTopic) => b.score - a.score);
+  const result: Topic[] = [];
+  for (const s of scored) result.push(s.topic);
   return result;
 }

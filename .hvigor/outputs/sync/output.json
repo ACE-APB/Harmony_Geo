@@ -1,0 +1,205 @@
+{
+  "version": 1,
+  "ohos-module-entry": {
+    "SELECT_TARGET": "default",
+    "MODULE_BUILD_DIR": "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp\\entry\\build",
+    "TARGETS": {
+      "default": {
+        "SOURCE_ROOT": "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp\\entry\\src\\main",
+        "RESOURCES_PATH": [
+          "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp\\entry\\src\\main\\resources"
+        ],
+        "BUILD_PATH": {
+          "OUTPUT_PATH": "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp\\entry\\build\\default\\outputs\\default",
+          "INTERMEDIA_PATH": "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp\\entry\\build\\default\\intermediates",
+          "JS_ASSETS_PATH": "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp\\entry\\build\\default\\intermediates\\loader_out\\default",
+          "JS_LITE_ASSETS_PATH": "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp\\entry\\build\\default\\intermediates\\loader_out_lite\\default",
+          "RES_PATH": "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp\\entry\\build\\default\\intermediates\\res\\default",
+          "RES_PROFILE_PATH": "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp\\entry\\build\\default\\intermediates\\res\\default\\resources\\base\\profile",
+          "ETS_SUPER_VISUAL_PATH": "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp\\entry\\build\\default\\cache\\default\\default@CompileArkTS\\esmodule",
+          "JS_SUPER_VISUAL_PATH": "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp\\entry\\build\\default\\cache\\default\\default@CompileJS\\jsbundle",
+          "WORKER_LOADER": "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp\\entry\\build\\default\\intermediates\\loader\\default\\loader.json",
+          "MANIFEST_JSON": "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp\\entry\\build\\default\\intermediates\\manifest\\default",
+          "OUTPUT_METADATA_JSON": "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp\\entry\\build\\default\\intermediates\\hap_metadata\\default\\output_metadata.json",
+          "SOURCE_MAP_DIR": "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp\\entry\\build\\default\\intermediates\\source_map\\default"
+        },
+        "BUILD_OPTION": {
+          "debuggable": true
+        }
+      },
+      "ohosTest": {
+        "SOURCE_ROOT": "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp\\entry\\src\\ohosTest",
+        "RESOURCES_PATH": [
+          "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp\\entry\\src\\ohosTest\\resources"
+        ],
+        "BUILD_PATH": {
+          "OUTPUT_PATH": "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp\\entry\\build\\default\\outputs\\ohosTest",
+          "INTERMEDIA_PATH": "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp\\entry\\build\\default\\intermediates",
+          "JS_ASSETS_PATH": "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp\\entry\\build\\default\\intermediates\\loader_out\\ohosTest",
+          "JS_LITE_ASSETS_PATH": "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp\\entry\\build\\default\\intermediates\\loader_out_lite\\ohosTest",
+          "RES_PATH": "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp\\entry\\build\\default\\intermediates\\res\\ohosTest",
+          "RES_PROFILE_PATH": "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp\\entry\\build\\default\\intermediates\\res\\ohosTest\\resources\\base\\profile",
+          "ETS_SUPER_VISUAL_PATH": "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp\\entry\\build\\default\\cache\\ohosTest\\ohosTest@OhosTestCompileArkTS\\esmodule",
+          "JS_SUPER_VISUAL_PATH": "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp\\entry\\build\\default\\cache\\ohosTest\\ohosTest@OhosTestCompileJS\\jsbundle",
+          "WORKER_LOADER": "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp\\entry\\build\\default\\intermediates\\loader\\ohosTest\\loader.json",
+          "MANIFEST_JSON": "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp\\entry\\build\\default\\intermediates\\manifest\\ohosTest",
+          "OUTPUT_METADATA_JSON": "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp\\entry\\build\\default\\intermediates\\hap_metadata\\ohosTest\\output_metadata.json",
+          "SOURCE_MAP_DIR": "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp\\entry\\build\\default\\intermediates\\source_map\\ohosTest"
+        },
+        "BUILD_OPTION": {
+          "debuggable": true
+        }
+      }
+    },
+    "BUILD_OPTION": {
+      "default-default": {
+        "debuggable": true,
+        "copyFrom": "default",
+        "strictMode": {
+          "caseSensitiveCheck": true,
+          "useNormalizedOHMUrl": true
+        },
+        "name": "debug"
+      }
+    },
+    "BUILD_PROFILE_OPT": {
+      "apiType": "stageMode",
+      "buildOption": {},
+      "buildOptionSet": [
+        {
+          "name": "release",
+          "arkOptions": {
+            "obfuscation": {
+              "ruleOptions": {
+                "enable": false,
+                "files": [
+                  "./obfuscation-rules.txt"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "name": "default"
+        },
+        {
+          "name": "debug"
+        }
+      ],
+      "targets": [
+        {
+          "name": "default"
+        },
+        {
+          "name": "ohosTest"
+        }
+      ]
+    },
+    "BUILD_CACHE_DIR": ""
+  },
+  "ohos-project": {
+    "SELECT_PRODUCT_NAME": "default",
+    "MODULE_BUILD_DIR": "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp\\build",
+    "BUNDLE_NAME": "com.apb.geohelper",
+    "VERSION_CODE": 1000001,
+    "VERSION_NAME": "1.2.1",
+    "BUILD_PATH": {
+      "OUTPUT_PATH": "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp\\build\\outputs\\default"
+    },
+    "MODULES": [
+      {
+        "name": "entry",
+        "srcPath": "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp\\entry",
+        "targets": [
+          {
+            "name": "default",
+            "applyToProducts": [
+              "default"
+            ]
+          }
+        ],
+        "belongProjectPath": "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp"
+      }
+    ],
+    "PROFILE_OPT": {
+      "app": {
+        "signingConfigs": [
+          {
+            "name": "default",
+            "type": "HarmonyOS",
+            "material": {
+              "certpath": "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp\\.sign\\release.cer",
+              "keyAlias": "debugKey",
+              "keyPassword": "0000001AE4368BF942A619DB7FBD341D444C4F2DC874FF4722FAF1AD18647BB4F8EF49B333EE08BAC513",
+              "profile": "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp\\.sign\\release.p7b",
+              "signAlg": "SHA256withECDSA",
+              "storeFile": "C:\\Users\\cls\\.ohos\\config\\default_GeoHarmonyApp_3_vNNodJp-2y2_qNYLlnfI4Ht5Up1P7s-G2AVeja2e8=.p12",
+              "storePassword": "0000001A57FD6A579992339D4B20FAC2373C8189F9378ED24B91CC82620C4F605785853121D98B05905F"
+            },
+            "source": "sign-config.json5"
+          },
+          {
+            "name": "default",
+            "type": "HarmonyOS",
+            "material": {
+              "certpath": "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp\\.sign\\release.cer",
+              "keyAlias": "debugKey",
+              "keyPassword": "0000001AE4368BF942A619DB7FBD341D444C4F2DC874FF4722FAF1AD18647BB4F8EF49B333EE08BAC513",
+              "profile": "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp\\.sign\\release.p7b",
+              "signAlg": "SHA256withECDSA",
+              "storeFile": "C:\\Users\\cls\\.ohos\\config\\default_GeoHarmonyApp_3_vNNodJp-2y2_qNYLlnfI4Ht5Up1P7s-G2AVeja2e8=.p12",
+              "storePassword": "0000001A57FD6A579992339D4B20FAC2373C8189F9378ED24B91CC82620C4F605785853121D98B05905F"
+            },
+            "source": "build-profile.json5"
+          }
+        ],
+        "products": [
+          {
+            "name": "default",
+            "signingConfig": "default",
+            "compatibleSdkVersion": "26.0.1",
+            "targetSdkVersion": "26.0.1",
+            "runtimeOS": "HarmonyOS",
+            "buildOption": {
+              "strictMode": {
+                "caseSensitiveCheck": true,
+                "useNormalizedOHMUrl": true
+              }
+            }
+          }
+        ],
+        "buildModeSet": [
+          {
+            "name": "debug"
+          },
+          {
+            "name": "release"
+          }
+        ]
+      },
+      "modules": [
+        {
+          "name": "entry",
+          "srcPath": "./entry",
+          "targets": [
+            {
+              "name": "default",
+              "applyToProducts": [
+                "default"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "CONFIG_PROPERTIES": {
+      "enableSignTask": true,
+      "skipNativeIncremental": false,
+      "hvigor.keepDependency": true
+    },
+    "OVERALL_PROJECT_PATHS": [
+      "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp"
+    ],
+    "BUILD_CACHE_DIR": ""
+  }
+}

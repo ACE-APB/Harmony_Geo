@@ -1,0 +1,56 @@
+{
+  "app": {
+    "signingConfigs": [
+      {
+        "name": "default",
+        "type": "HarmonyOS",
+        "material": {
+          "certpath": "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp\\.sign\\release.cer",
+          "keyAlias": "debugKey",
+          "keyPassword": "0000001AE4368BF942A619DB7FBD341D444C4F2DC874FF4722FAF1AD18647BB4F8EF49B333EE08BAC513",
+          "profile": "C:\\Users\\cls\\WorkBuddy\\2026-12-19-09-43-48\\GeoHarmonyApp\\.sign\\release.p7b",
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "C:\\Users\\cls\\.ohos\\config\\default_GeoHarmonyApp_3_vNNodJp-2y2_qNYLlnfI4Ht5Up1P7s-G2AVeja2e8=.p12",
+          "storePassword": "0000001A57FD6A579992339D4B20FAC2373C8189F9378ED24B91CC82620C4F605785853121D98B05905F"
+        }
+      }
+    ],
+    "products": [
+      {
+        "name": "default",
+        "signingConfig": "default",
+        "compatibleSdkVersion": "26.0.1",
+        "targetSdkVersion": "26.0.1",
+        "runtimeOS": "HarmonyOS",
+        "buildOption": {
+          "strictMode": {
+            "caseSensitiveCheck": true,
+            "useNormalizedOHMUrl": true
+          }
+        }
+      }
+    ],
+    "buildModeSet": [
+      {
+        "name": "debug",
+      },
+      {
+        "name": "release"
+      }
+    ]
+  },
+  "modules": [
+    {
+      "name": "entry",
+      "srcPath": "./entry",
+      "targets": [
+        {
+          "name": "default",
+          "applyToProducts": [
+            "default"
+          ]
+        }
+      ]
+    }
+  ]
+}
